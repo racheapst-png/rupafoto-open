@@ -44,7 +44,7 @@ jobs:
       - run: cargo test --lib --locked
       # Unduhan tombol Update dicoba sungguhan: berkas bersidik tetap diunduh, yang sidiknya salah dibuang
       - if: matrix.nama == 'Windows'
-        run: cargo test --lib --locked unduh_sungguhan -- --ignored
+        run: cargo test --lib --locked unduh_sungguhan -- --ignored --nocapture
       - run: npx --yes @tauri-apps/cli@2.13.1 build --bundles ${{ matrix.bungkus }} ${{ matrix.tujuan }} -- --locked
       - run: |
           shopt -s nullglob extglob; mkdir hasil

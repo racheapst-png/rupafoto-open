@@ -62,6 +62,12 @@ mod uji {
     #[test] fn sidik_dari_daftar() {
         let s = "a".repeat(64); let d = format!("{s}  Rupafoto-Windows.exe\r\n{} *Rupafoto-Mac.dmg\n", "b".repeat(64)); assert_eq!(sidiknya(&d, "Rupafoto-Windows.exe"), Some(s.as_str())); assert!(sidiknya(&d, "Rupafoto-Mac.dmg").is_some()); assert!(sidiknya(&d, "lain.exe").is_none()); assert!(sidiknya("pendek  Rupafoto-Windows.exe", "Rupafoto-Windows.exe").is_none());
     }
+    // Jalur tombol Update yang sesungguhnya, terhadap rilis yang sedang terpasang: cargo test --lib unduh_sungguhan -- --ignored --nocapture
+    #[test] #[ignore] fn unduh_sungguhan_rilis() {
+        let v = terbaru().unwrap(); let d = teks(&format!("{RILIS}/download/v{v}/SHA256.txt")).unwrap(); let s = sidiknya(&d, "Rupafoto-Windows.exe").unwrap();
+        let p = std::env::temp_dir().join(format!("rupafoto-rilis-{}.exe", std::process::id())); let (mut n, mulai) = (0, std::time::Instant::now());
+        let h = unduh(&format!("{RILIS}/download/v{v}/Rupafoto-Windows.exe"), s, &p, &mut |_| n += 1); println!("v{v} {h:?} {n} kabar {:.0} detik", mulai.elapsed().as_secs_f64()); h.unwrap(); fs::remove_file(p).ok(); assert!(n > 50);
+    }
     // Unduhan sungguhan (24 MB dari rilis orang lain yang sidiknya tetap): cargo test --lib unduh_sungguhan -- --ignored
     #[cfg(any(windows, target_os = "linux"))] // daftar mesinnya cuma ada di sini
     #[test] #[ignore] fn unduh_sungguhan() {
