@@ -84,8 +84,10 @@ Dipilih di dalam aplikasinya, lewat tombol di pojok atas halaman awal. Yang tida
 | Versi | Tambahannya | Syarat | Unduhan tambahan |
 | --- | --- | --- | --- |
 | **Ringan** | Semua fitur di bawah | Laptop mana saja | Tidak ada |
-| **Menengah** | Perjelas foto jauh lebih tajam | Kartu grafis sendiri 4 GB, RAM 8 GB | 2,3 GB |
-| **Max** | Ditambah: RupaMind mengubah isi foto apa saja | Kartu grafis sendiri 4 GB, RAM 16 GB | sekitar 7 GB |
+| **Menengah** (masih percobaan) | Perjelas foto jauh lebih tajam | Kartu grafis sendiri 4 GB, RAM 8 GB | 2,3 GB |
+| **Max** (masih percobaan) | Ditambah: RupaMind mengubah isi foto apa saja | Kartu grafis sendiri 4 GB, RAM 16 GB | sekitar 7 GB |
+
+**Menengah dan Max masih percobaan:** belum dicoba di kartu grafis laptop sungguhan. Kalau gagal, versi Ringan tetap jalan seperti biasa. Berhasil atau tidak di laptopmu, kabari lewat tab **Issues**.
 
 Unduhan tambahannya cuma sekali, sesudah itu tanpa internet. Menengah dan Max baru ada di Windows dan Linux.
 
