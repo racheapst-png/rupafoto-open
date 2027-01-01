@@ -1,0 +1,12 @@
+// Mesin benda buat webnya: node boneka/bungkus.mjs <map tujuan>. Dipanggil build.sh. Hasilnya benda3.js (katalog dan otaknya), boneka1.wasm, lengan1.wasm, nada1.bin, dan benda1/ (foto bendanya satu-satu).
+// Angka di namanya dinaikkan tiap isinya berubah (di sini, web.js, rakit.mjs, pintar.js): browser menyimpan yang lama selamanya
+import fs from 'node:fs'; import { transformSync } from 'esbuild';
+const D = new URL('.', import.meta.url).pathname, ke = process.argv[2].replace(/\/?$/, '/'), baca = f => fs.readFileSync(D + f, 'utf8'), json = f => JSON.stringify(JSON.parse(baca(f)));
+// Nama pembuat fotonya wajib ditampilkan (CC BY 2.0), jadi dipisah ke berkasnya sendiri: baru diunduh kalau daftarnya dibuka
+const pembuat = {}, tulis = (n, oleh, asal) => { if (asal) pembuat[n] = [oleh, asal]; }, buang = ({ oleh, asal, sisi, pose, ...b }) => { tulis(b.id, oleh, asal); for (const [n, [o, a]] of Object.entries(sisi ?? {})) tulis(`${b.id} ${n}`, o, a); return { ...b, ...(pose && { pose: Object.fromEntries(Object.entries(pose).map(([n, { oleh, asal, ...p }]) => (tulis(`${b.id}__${n}`, oleh, asal), [n, p]))) }) }; };
+const benda = JSON.parse(baca('benda.json')).map(buang), genggam = Object.fromEntries(Object.entries(JSON.parse(baca('genggam.json'))).map(([n, g]) => [n, { ...g, gambar: fs.readFileSync(`${D}genggam/${n}.webp`).toString('base64') }])), utuh = Object.fromEntries(Object.entries(JSON.parse(baca('utuh.json'))).map(([n, { oleh, ...g }]) => [n, { ...g, gambar: fs.readFileSync(`${D}utuh/${n}.webp`).toString('base64') }]));
+const isi = `const BENDA = ${JSON.stringify(benda)}, DETAIL = ${json('detail.json')}, GENGGAM = ${JSON.stringify(genggam)}, UTUH = ${JSON.stringify(utuh)}, TULANG = ${json('tulang.json')};\n` + ['boneka.js', 'nada.js', 'tempat.js', 'gaya.js', 'arah.js', 'jarak.js', 'otak.js', 'badan.js', 'sisi.js', 'jari.js', 'lengan.js', 'periksa.js'].map(baca).join('\n') + '\n' + baca('web.js').replace('/*PANGGUNG*/', () => baca('panggung.js') + '\n' + baca('utuh.js'));
+fs.writeFileSync(ke + 'benda3.js', transformSync(isi, { minify: true, format: 'iife', target: 'es2022', charset: 'utf8' }).code);
+fs.writeFileSync(ke + 'benda2.json', JSON.stringify(pembuat));
+for (const [a, b] of [['boneka.wasm', 'boneka1.wasm'], ['lengan.wasm', 'lengan1.wasm'], ['nada.bin', 'nada1.bin']]) fs.copyFileSync(D + a, ke + b);
+fs.cpSync(D + 'gambar', ke + 'benda1', { recursive: true });

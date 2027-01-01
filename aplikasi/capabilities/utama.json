@@ -1,0 +1,6 @@
+{
+  "identifier": "utama",
+  "description": "Halamannya cuma boleh menyimpan foto dan membuka halaman pemotretnya di Flickr. Izin bawaan Tauri yang lain tidak dibuka.",
+  "windows": ["main"],
+  "permissions": [{ "identifier": "opener:allow-open-url", "allow": [{ "url": "https://www.flickr.com/photos/*" }] }]
+}

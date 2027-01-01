@@ -1,0 +1,17 @@
+# Semua pustaka yang dipakai dicocokkan dengan daftar celah yang sudah diketahui: RustSec untuk aplikasinya, npm untuk perakitnya. Dijalankan tiap Senin dan waktu cabang aman diperbarui
+name: Cek celah pustaka
+on:
+  push: { branches: [aman] }
+  schedule: [{ cron: '17 3 * * 1' }]
+  workflow_dispatch:
+permissions: { contents: read }
+jobs:
+  cek:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { persist-credentials: false }
+      - run: npm audit --audit-level=low
+      - run: cargo install cargo-audit --locked
+      - run: cd aplikasi && cargo audit

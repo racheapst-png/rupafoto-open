@@ -1,0 +1,1 @@
+latar.wasm dibuat untuk Rupafoto dari rust/latar di repo ini. Tidak memakai kode atau model pihak lain.

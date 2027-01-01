@@ -1,0 +1,25 @@
+# Mencoba merakit aplikasi Android (APK untuk HP 64 bit). Ditandatangani kunci percobaan buatan mesinnya sendiri, jadi cuma untuk dicoba, belum untuk dibagikan
+name: Rakit Android
+on:
+  push: { branches: [android] }
+permissions: { contents: read }
+jobs:
+  apk:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 50
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { persist-credentials: false }
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with: { node-version: 22 }
+      - run: npm ci --ignore-scripts && npm rebuild esbuild && npm run build
+      - run: |
+          rustup target add aarch64-linux-android; export NDK_HOME=$(ls -d "$ANDROID_HOME"/ndk/* | sort -V | tail -1) JAVA_HOME=$JAVA_HOME_17_X64; echo "$NDK_HOME"; cd aplikasi
+          npm install -g @tauri-apps/cli@2.13.1 # dipasang utuh: Gradle memanggil lagi perintah yang sama
+          tauri android init --ci --skip-targets-install
+          tauri android build --apk --target aarch64 --ci
+          A=$(find gen/android -name '*.apk' | head -1); ls -l "$A"; B=$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1); mkdir hasil
+          keytool -genkeypair -keystore coba.jks -storepass percobaan -alias coba -keyalg RSA -keysize 2048 -validity 60 -dname CN=percobaan 2> /dev/null
+          "$B/zipalign" -f 4 "$A" hasil/Rupafoto-Android-percobaan.apk; "$B/apksigner" sign --ks coba.jks --ks-pass pass:percobaan hasil/Rupafoto-Android-percobaan.apk; "$B/aapt2" dump badging hasil/*.apk | head -12
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with: { name: Rupafoto-Android, path: aplikasi/hasil/*.apk, retention-days: 7, if-no-files-found: error }

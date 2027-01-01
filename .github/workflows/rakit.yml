@@ -1,0 +1,76 @@
+# Merakit aplikasinya untuk Windows, Linux, dan Mac. Dijalankan waktu cabang rakit diperbarui, tidak tiap perubahan. Tidak memakai rahasia apa pun
+name: Rakit aplikasi
+on:
+  push: { branches: [rakit, rilis] } # rakit = dicoba, rilis = dicoba lalu dipasang di halaman unduhan
+  workflow_dispatch:
+permissions: { contents: read }
+concurrency: { group: 'rakit-${{ github.ref }}', cancel-in-progress: true }
+jobs:
+  halaman:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { persist-credentials: false }
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with: { node-version: 22 }
+      - run: npm ci --ignore-scripts
+      - run: npm rebuild esbuild
+      - run: npm run build
+      - run: du -sh jadi
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with: { name: jadi, path: jadi, retention-days: 1, if-no-files-found: error }
+  aplikasi:
+    needs: halaman
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { nama: Windows, mesin: windows-2025, bungkus: nsis }
+          - { nama: Linux, mesin: ubuntu-22.04, bungkus: 'deb,appimage' } # 22.04 supaya jalan juga di Linux yang agak lama
+          - { nama: Mac, mesin: macos-15, bungkus: dmg, tujuan: '--target universal-apple-darwin' } # satu berkas untuk chip M dan Intel
+    runs-on: ${{ matrix.mesin }}
+    timeout-minutes: 60
+    defaults: { run: { shell: bash, working-directory: aplikasi } }
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { persist-credentials: false }
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with: { name: jadi, path: jadi }
+      - if: matrix.nama == 'Linux'
+        run: sudo apt-get update -q && sudo apt-get install -y -q libwebkit2gtk-4.1-dev librsvg2-dev patchelf xdg-utils
+      - if: matrix.nama == 'Mac'
+        run: rustup target add x86_64-apple-darwin aarch64-apple-darwin
+      - run: cargo test --lib --locked
+      # Unduhan tombol Update dicoba sungguhan: berkas bersidik tetap diunduh, yang sidiknya salah dibuang
+      - if: matrix.nama == 'Windows'
+        run: cargo test --lib --locked unduh_sungguhan -- --ignored
+      - run: npx --yes @tauri-apps/cli@2.13.1 build --bundles ${{ matrix.bungkus }} ${{ matrix.tujuan }} -- --locked
+      - run: |
+          shopt -s nullglob extglob; mkdir hasil
+          for f in target/release/bundle/*/*.{exe,deb,AppImage} target/universal-apple-darwin/release/bundle/dmg/*.dmg; do cp "$f" hasil/; done
+          ls -l hasil; cd hasil; (sha256sum * 2>/dev/null || shasum -a 256 *) | tee SIDIK-${{ matrix.nama }}.txt
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with: { name: 'Rupafoto-${{ matrix.nama }}', path: aplikasi/hasil, retention-days: 7, if-no-files-found: error }
+      # Dipasang dan dipakai sungguhan di Windows, bukan cuma dirakit. Sesudah disimpan, supaya yang gagal bisa dicoba lagi lewat buka.yml
+      - if: matrix.nama == 'Windows'
+        timeout-minutes: 10
+        run: bash uji/buka.sh
+  rilis:
+    if: github.ref == 'refs/heads/rilis'
+    needs: aplikasi
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    permissions: { contents: write }
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { persist-credentials: false }
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with: { pattern: 'Rupafoto-*', merge-multiple: true, path: hasil }
+      - env: { GH_TOKEN: '${{ github.token }}' } # dibuat GitHub sendiri untuk sekali jalan ini, bukan rahasia yang disimpan
+        run: |
+          V=$(sed -n 's/^version = "\(.*\)"/\1/p' aplikasi/Cargo.toml | head -1); rm hasil/SIDIK-*.txt
+          # Namanya tanpa nomor versi, supaya tombol unduh di halaman depan tidak pernah basi
+          cd hasil; mv *-setup.exe Rupafoto-Windows.exe; mv *.dmg Rupafoto-Mac.dmg; mv *.deb Rupafoto-Linux.deb; mv *.AppImage Rupafoto-Linux.AppImage; sha256sum * > ../SHA256.txt; cd ..
+          echo "$V" > VERSI.txt # dibaca tombol Cek update
+          gh release create "v$V" hasil/* SHA256.txt VERSI.txt --target "$GITHUB_SHA" --title "Rupafoto $V" --notes "Cara pasangnya untuk Windows, Mac, dan Linux ada di halaman depan: https://github.com/$GITHUB_REPOSITORY#cara-pasang."

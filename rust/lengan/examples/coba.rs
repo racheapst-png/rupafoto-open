@@ -1,0 +1,3 @@
+// coba <w> <h> <foto.rgba> <orang.raw> <siku x y> <per x y> <jari x y> <r> <sudut derajat>
+fn main() { let a: Vec<String> = std::env::args().collect(); let n = |i: usize| a[i].parse::<f32>().unwrap(); let (w, h) = (n(1) as usize, n(2) as usize); let (mut f, mut o) = (std::fs::read(&a[3]).unwrap(), std::fs::read(&a[4]).unwrap());
+    let t = std::time::Instant::now(); let k = lengan::tekuk(&mut f, &mut o, w, h, &lengan::Lengan { siku: [n(5), n(6)], per: [n(7), n(8)], jari: [n(9), n(10)], r: n(11) }, n(12).to_radians(), a.get(13).map_or(0.0, |v| v.parse().unwrap())); for v in f.iter_mut().skip(3).step_by(4) { *v = 255 } println!("{k} {:.2}", t.elapsed().as_secs_f32()); std::fs::write(&a[3], f).unwrap(); std::fs::write(&a[4], o).unwrap() }

@@ -1,0 +1,27 @@
+# Mesin berat yang asli dicoba lewat kode aplikasinya: diunduh dari alamat di daftar.rs, sidiknya dicocokkan, lalu dijalankan di prosesor dengan foto kecil. Tidak memakai rahasia apa pun
+name: Coba mesin berat
+on:
+  push: { branches: [mesin] }
+  workflow_dispatch:
+permissions: { contents: read }
+jobs:
+  coba:
+    strategy:
+      fail-fast: false
+      matrix: { include: [{ versi: menengah, ukuran: 384x512 }, { versi: max, ukuran: 384x512 }] }
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    defaults: { run: { shell: bash, working-directory: aplikasi } }
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { persist-credentials: false }
+      - run: sudo apt-get update -q && sudo apt-get install -y -q libwebkit2gtk-4.1-dev librsvg2-dev libvulkan1 python3-pil && mkdir -p ../jadi
+      - run: cargo test --lib --locked --no-run
+      - env: { VERSI: '${{ matrix.versi }}', UKURAN: '${{ matrix.ukuran }}' }
+        run: |
+          python3 -c "from PIL import Image, ImageOps; import os; w, h = map(int, os.environ['UKURAN'].split('x')); ImageOps.fit(Image.open('../tur/pendaki.webp').convert('RGB'), (w, h)).save('foto.png')"
+          MESIN=$RUNNER_TEMP/mesin FOTO=$PWD/foto.png cargo test --lib --locked mesin_asli -- --ignored --nocapture 2>&1 | tee hasil.txt | tail -60; lulus=${PIPESTATUS[0]}
+          tail -c 3000 hasil.txt | tr '\r\n' '  ' | sed 's/^/::notice::/'; echo
+          # Hasilnya ditulis kecil di log, supaya bisa dilihat tanpa mengunduh
+          [ -f foto.png.hasil.png ] && python3 -c "from PIL import Image; import io, base64; i = Image.open('foto.png.hasil.png').convert('RGB'); print('::notice::ukuran', *i.size); i.thumbnail((640, 640)); b = io.BytesIO(); i.save(b, 'JPEG', quality=72); t = base64.b64encode(b.getvalue()).decode(); [print('FOTO', t[n:n + 3000]) for n in range(0, len(t), 3000)]"
+          exit $lulus

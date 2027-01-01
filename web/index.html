@@ -1,0 +1,948 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover">
+<title>Rupafoto</title>
+<style>
+:root{color-scheme:dark;--bg:#1c1c1c;--panel:#262626;--raise:#353535;--line:#454545;--ink:#f4f4f4;--dim:#b4b4b4;--on:#fff;--off:#141414;--ok:#63d26d;--bad:#ff9a8a;--pop:#ffc24b}
+*{box-sizing:border-box;min-width:0;touch-action:pan-x pan-y}
+[hidden]{display:none!important}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.45 Inter,system-ui,-apple-system,sans-serif;overflow:hidden;-webkit-tap-highlight-color:transparent}
+button,label.btn{font:inherit;font-weight:500;color:inherit;background:var(--raise);border:0;border-radius:12px;min-height:44px;padding:0 16px;display:inline-flex;align-items:center;justify-content:center;gap:8px;cursor:pointer;transition:background .15s,opacity .15s,scale .15s}
+button:hover,label.btn:hover{background:#424242}
+button:active,label.btn:active{scale:.96}
+button:disabled{opacity:.35;cursor:default;background:var(--raise)}
+button.main{background:var(--on);color:var(--off)}
+button.main:hover{background:#dedede}
+.sudah{position:relative;color:#0000!important;background:var(--ok)!important}
+.sudah::after{content:"✓";position:absolute;color:var(--off);font-size:20px;animation:muncul .25s}
+@keyframes muncul{from{scale:.4;opacity:0}}
+@keyframes masuk{from{opacity:0;translate:0 12px}}@keyframes pudar{from{opacity:0}}
+@media(prefers-reduced-motion:no-preference){dialog[open],#toast,#tahu{animation:masuk .24s cubic-bezier(.2,.8,.2,1)}dialog::backdrop,#stage{animation:pudar .24s}#work{animation:pudar .24s .15s backwards}}
+button.ico{width:44px;padding:0;background:none}
+button.ico:hover{background:var(--raise)}
+:focus-visible{outline:2px solid var(--on);outline-offset:2px}
+input[type=file]{position:absolute;width:1px;height:1px;opacity:0;pointer-events:none}
+label:has(input:focus-visible){outline:2px solid var(--on);outline-offset:2px}
+small{font-size:14px}
+b{font-weight:600}
+.main,.go,textarea,#formsaran input{font-size:16px}
+svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.75;stroke-linecap:round;stroke-linejoin:round;flex:none}
+
+#app{position:relative;height:100%;display:grid;grid-template:auto minmax(0,1fr) auto/minmax(0,1fr);padding:env(safe-area-inset-top,0) env(safe-area-inset-right,0) env(safe-area-inset-bottom,0) env(safe-area-inset-left,0)}
+header{display:flex;align-items:center;gap:4px;padding:16px 12px 8px}
+#ver{position:absolute;top:calc(env(safe-area-inset-top,0px) + 2px);right:14px;font-size:11px;line-height:14px;color:var(--dim)}
+#tools{display:flex;gap:8px}
+#undo{margin-right:-4px}
+/* Lebarnya tetap, supaya tombol Simpan tidak bergeser waktu tulisannya jadi Tutup */
+#compare{min-width:142px;padding:0 12px;white-space:nowrap}
+
+#saran,#tur{background:none;box-shadow:inset 0 0 0 1px var(--line);padding:0 12px;white-space:nowrap}
+#saran:hover,#tur:hover{background:var(--raise)}
+#saran svg,#tur svg{width:20px;height:20px}
+#tur{margin-right:4px}
+h1::before{content:"";display:inline-block;width:24px;height:24px;margin-right:8px;vertical-align:-6px;background:url(/ikon.svg) 50%/36px}
+h1{font-size:16px;font-weight:600;margin:0 auto 0 4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+
+/* Awal */
+/* Ditengahkan pakai margin, bukan align-content: kalau isinya lebih tinggi dari layar, judulnya jangan sampai kepotong di atas */
+#start,#mix{grid-row:2/4;overflow:auto;display:flex;flex-direction:column;align-items:center;gap:16px;padding:16px}
+#start>*,#mix>*{flex:none}
+#mix>:first-child{margin-top:auto}
+#mix>:last-child{margin-bottom:auto}
+/* Halaman awal: satu foto yang bicara sendiri, lalu satu tombol putih di jangkauan jempol. Yang lain kalem.
+   Garisnya menyapu sekali waktu dibuka, dan bisa digeser. Cuma transform, jadi tidak pernah menahan layar */
+#start>*{width:min(100%,480px)}
+#pamer{--x:50%;position:relative;flex:1 1 180px!important;min-height:120px;max-height:320px;border-radius:16px;overflow:hidden;background:var(--panel);touch-action:pan-y;cursor:ew-resize;user-select:none;-webkit-user-select:none}
+#pamer>*,#pamer div>img{position:absolute;inset:0;width:100%;height:100%}
+#pamer img{object-fit:cover;object-position:50% 12%;opacity:0;transition:opacity .4s;pointer-events:none}
+#pamer.ada img{opacity:1}
+#pamer>div{overflow:hidden;transform:translateX(var(--x))}
+#pamer div>img{transform:translateX(calc(-1*var(--x)))}
+#pamer>div::after{content:"";position:absolute;inset:0 auto 0 0;width:2px;background:#fff}
+#pamer.ada>div{animation:sapu 1.4s cubic-bezier(.2,.8,.2,1) .3s backwards}#pamer.ada div>img{animation:sapu2 1.4s cubic-bezier(.2,.8,.2,1) .3s backwards}
+@keyframes sapu{from{transform:translateX(100%)}}@keyframes sapu2{from{transform:translateX(-100%)}}
+#pamer b{inset:auto auto 12px 12px;width:auto;height:auto;padding:4px 8px;border-radius:8px;background:#141414d9;font-size:12px;font-weight:600}#pamer b+b{inset:auto 12px 12px auto}
+#ajakan{text-align:center}
+#start #ajakan p{margin-top:8px;font-size:16px}
+#start>small{font-size:12px;line-height:1.4;color:var(--dim);text-align:center;text-wrap:balance}#start>small a{color:inherit}
+.go{display:flex;align-items:center;justify-content:center;gap:8px;min-height:56px;border-radius:12px;background:var(--on);color:var(--off);font-weight:600;cursor:pointer;transition:scale .15s}
+.go:active{scale:.98}.go.over{background:#dedede}
+.ways{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.way{position:relative;display:flex;align-items:center;justify-content:flex-start;min-height:64px;padding:0;border-radius:12px;background:var(--panel);text-align:left;overflow:hidden;font-weight:400}
+.way:hover{background:var(--raise)}
+button.way,.way label{gap:12px;padding:8px 12px}
+.way label{flex:1;min-width:0;display:flex;align-items:center;align-self:stretch;cursor:pointer}
+.way b,.way small{display:block}
+.way b{font-weight:500}
+.way small{color:var(--dim);line-height:1.3}
+.way img{width:44px;height:44px;margin:0 -4px;border-radius:8px;object-fit:cover;flex:none}
+.way.has :is(label svg,.no),.way:not(.has) .yes{display:none}
+.way label:has(input:focus-visible){outline-offset:-2px;border-radius:12px}
+#start h2,#mix h2{font-size:clamp(28px,5vw,44px);line-height:1.08;letter-spacing:-.025em;font-weight:600;margin:0;text-align:center;text-wrap:balance;max-width:17em}
+.slot{position:relative;height:min(46vh,400px);background:var(--panel);border-radius:16px;display:grid;place-content:center;justify-items:center;text-align:center;gap:8px;padding:16px;cursor:pointer;overflow:hidden;transition:background .15s}
+.slot:hover,.over{background:var(--raise)}
+.slot b{font-weight:600;font-size:16px}
+.slot span{color:var(--dim);max-width:15em}
+.slot svg{width:32px;height:32px;margin-bottom:8px}
+.slot img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.slot.has b{position:absolute;left:12px;bottom:12px;background:#141414d9;padding:8px 12px;border-radius:8px}
+.slot.has svg,.slot.has span{display:none}
+#start p,#mix p{margin:0;text-wrap:balance;color:var(--dim);text-align:center;max-width:34em}
+
+#mixopen svg{width:24px;height:28px}
+.mixing #start,.mixing #tools,.mixing #tur,#tur:has(~#tools:not([hidden])){display:none}
+#mix .slots{display:grid;gap:12px;grid-template-columns:repeat(2,1fr);width:min(100%,720px)}
+#mixstage .view{touch-action:none;cursor:grab}
+#mixstage .view:active{cursor:grabbing}
+#mixbox{position:absolute;border:1.5px solid #fff;border-radius:4px;box-shadow:0 0 0 1px #0006,inset 0 0 0 1px #0006;pointer-events:none;opacity:.25;transition:opacity .4s}
+#mixbox.on{opacity:1;transition:none}
+#mixbox i{position:absolute;width:44px;height:44px;margin:-22px;pointer-events:auto;touch-action:none;cursor:nwse-resize}
+#mixbox i::after{content:"";position:absolute;inset:15px;border-radius:50%;background:#fff;box-shadow:0 0 0 1px #0008}
+#mixbox i:nth-child(1){left:0;top:0}#mixbox i:nth-child(2){left:100%;top:0;cursor:nesw-resize}#mixbox i:nth-child(3){left:0;top:100%;cursor:nesw-resize}#mixbox i:nth-child(4){left:100%;top:100%}
+#mixminis{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:8px;margin-bottom:8px}
+.mini{position:relative;height:56px;padding:0;border-radius:12px;background:var(--raise);overflow:hidden;cursor:pointer;display:grid;place-items:center}
+.mini[aria-pressed=true]{box-shadow:0 0 0 2px var(--bg),0 0 0 4px #fff}
+.mini img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.mini b{position:absolute;left:4px;bottom:4px;z-index:1;background:#141414d9;border-radius:8px;padding:2px 8px;font-size:12px;font-weight:500}
+.mini svg{margin:0 0 0 auto;translate:-10px}
+#mixrow{display:grid;grid-template-columns:auto auto 1fr;gap:8px;margin-top:16px}
+#mixrow button{padding:0 12px}
+
+/* Editor */
+.stage{position:relative;display:grid;grid-template:minmax(0,1fr)/minmax(0,1fr);place-items:center;padding:4px 12px;overflow:hidden}
+.view{object-fit:contain;max-width:100%;max-height:100%;display:block;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+.stage .view{grid-area:1/1}
+#asli{pointer-events:none}
+#belah{position:absolute;width:44px;transform:translateX(-50%);touch-action:none;cursor:ew-resize;font-size:12px;font-weight:600}
+#belah::before{content:"";position:absolute;left:21px;top:0;bottom:0;width:2px;background:#fff;box-shadow:0 0 4px #000a}
+#belah::after{content:"\2039\00a0\203a";position:absolute;left:6px;top:calc(50% - 16px);width:32px;height:32px;border-radius:50%;background:#fff;color:#111;font-size:20px;line-height:28px;text-align:center;box-shadow:0 0 4px #000a}
+#belah span{position:absolute;top:8px;right:30px;background:#141414d9;color:#fff;border-radius:8px;padding:4px 8px}
+#belah span+span{right:auto;left:30px}
+#contoh{position:absolute;left:8px;bottom:8px;margin:0;pointer-events:none;border:2px solid #fff;border-radius:8px;overflow:hidden;box-shadow:0 2px 10px #0008;background:#141414}
+#contoh img{display:block;max-width:88px;max-height:112px}
+#contoh figcaption{position:absolute;left:0;bottom:0;background:#141414d9;color:#fff;font-size:12px;padding:1px 8px;border-radius:0 8px 0 0}
+@media(min-width:860px){#contoh{left:16px;bottom:16px}#contoh img{max-width:152px;max-height:170px}}
+.cut #contoh{display:none}
+.panel{background:var(--panel);display:grid;grid-template-columns:minmax(0,1fr);border-radius:16px 16px 0 0}
+#reel{display:flex;align-items:end;gap:8px;padding:0 12px 0 0}
+#strip{flex:1;min-width:0;display:flex;gap:12px;overflow-x:auto;padding:12px 0 4px 12px;scrollbar-width:none}
+#all{flex:none;width:92px;height:56px;margin-bottom:4px;padding:0;line-height:1.2}
+#strip button,#strip span,#strip .foto{flex:none;width:52px;height:56px;min-height:0;padding:0;border-radius:8px;overflow:hidden;position:relative}#strip .foto{overflow:visible}#strip>button{position:sticky;right:0;z-index:1;box-shadow:0 0 0 6px var(--bg)}
+#strip .silang{position:absolute;top:-8px;right:-8px;width:32px;height:32px;background:none;overflow:visible}#strip .silang svg{width:12px;height:12px;padding:4px;box-sizing:content-box;border-radius:50%;background:var(--off);box-shadow:0 0 0 1.5px #ffffff59}#strip .silang:hover svg{background:var(--on);color:var(--off)}
+#strip img{width:100%;height:100%;object-fit:cover;opacity:.6}
+#strip span{background:var(--off)}
+#strip [aria-busy=true]::after,#filters [aria-busy=true]::after,.way[aria-busy=true]::after{content:"";pointer-events:none;position:absolute;inset:0;margin:auto;width:22px;height:22px;box-sizing:border-box;border-radius:50%;border:2.5px solid #ffffff59;border-top-color:var(--on);animation:spin .8s linear infinite}
+#strip [aria-busy=true] img,.way[aria-busy=true] img{opacity:.3}
+.way[aria-busy=true]::after{inset:0 auto 0 21px;margin:auto 0}
+#strip [aria-current=true]{box-shadow:inset 0 0 0 3px var(--on)}
+#strip [aria-current=true] img{opacity:1;width:42px;height:44px;border-radius:4px}
+#tabs{display:flex;gap:2px;overflow-x:auto;scrollbar-width:none;background:var(--bg);padding:8px 8px 8px}
+#tabs button{flex:1 0 72px;flex-direction:column;gap:8px;min-height:64px;padding:0;background:none;color:var(--dim);font-size:12px;font-weight:500;white-space:nowrap}
+#tabs svg{width:28px;height:28px}
+/* RupaMind yang utama: satu-satunya yang ikonnya di kapsul putih */
+#tab-pintar{color:var(--ink)!important;font-weight:600!important}#tab-pintar svg{box-sizing:border-box;width:48px!important;padding:4px 12px;border-radius:12px;background:var(--on);color:var(--off)}
+#tabs [aria-selected=true],#tabs [aria-pressed=true]{background:var(--raise);color:var(--ink)}
+#reel,#tahu{grid-column:1/-1}
+#reel{grid-row:3}
+.stage{grid-row:2;grid-column:1}
+#panel{grid-row:4;background:none}
+#app:not(.buka) #kepalaalat{display:none}
+#app.buka #panel{background:var(--panel)}
+#kepalaalat{position:relative;display:grid;grid-template-columns:44px 1fr 44px;align-items:center;padding:12px 8px 0;text-align:center}
+/* Bisa dipegang selebar judulnya, bukan cuma di garisnya. Silang dan centang di pinggir tetap bisa diketuk */
+#pegang{scale:none!important;position:absolute;inset:0 60px;min-height:0;padding:8px 0 0;align-items:start;background:none;opacity:1;touch-action:none;cursor:ns-resize}
+#pegang::after{content:"";width:40px;height:5px;border-radius:8px;background:#7a7a7a;transition:scale .15s,background .15s}
+.ditarik #pegang::after{scale:1.6 1;background:#fff}
+#tahu{grid-row:2;grid-column:1;align-self:end;justify-self:start;z-index:4;margin:8px 12px;max-width:min(280px,calc(100% - 24px));background:var(--on);color:var(--off);border-radius:12px;padding:4px 4px 4px 12px;box-shadow:0 6px 20px #0008;display:flex;align-items:center;gap:4px}
+#tahu p{margin:8px 0;font-weight:600;line-height:1.35}
+#tahu button:hover{background:#0000001f}
+#app:has(#tahu:not([hidden])) #ubah{box-shadow:0 0 0 2px var(--on),0 0 14px 2px #ffffff73}
+#kartuefek small{display:block;color:var(--dim)}
+.mixing #reel,.mixing #tahu{display:none}
+.pane{padding:12px;min-height:172px}
+#look{display:flex;flex-direction:column;gap:8px}
+#look>*,#jelajah>*{flex:none}
+#jelajah,#pakai{display:flex;flex-direction:column;gap:8px}
+/* Pilihan cuma punya dua gaya. Tab: kapsul abu di wadah gelap. Yang lain: garis tepi putih. Isi putih penuh khusus untuk langkah utama.
+   Tebal hurufnya tidak ikut berubah waktu dipilih, supaya tulisannya tidak bergeser */
+#sumber,#mixmode,#groups,#zona,#glows,#butirs,#auras,#jenis{display:grid;grid-auto-flow:column;grid-auto-columns:1fr}
+:is(#sumber,#mixmode,#groups,#zona,#glows,#butirs,#auras,#jenis,#latarwarna,#teksbentuk,.pilah){gap:4px;background:var(--bg);border-radius:12px;padding:4px}
+#mini-orang img,#mix-orang img{object-position:50% 30%}
+#mixmode{margin-bottom:8px}#mix #mixmode{width:min(100%,520px);margin:0;background:var(--panel)}
+:is(#sumber,#mixmode,#groups,#zona,#glows,#butirs,#auras,#jenis,#latarwarna,#teksbentuk,.pilah) button{white-space:nowrap;min-height:40px;padding:0 4px;background:none;border-radius:8px;color:var(--dim)}
+@media(max-width:480px){#mixmode{grid-auto-columns:auto}#mixmode button{font-size:clamp(12px,3.8vw,14px)}}
+:is(#sumber,#mixmode,#groups,#zona,#glows,#butirs,#auras,#jenis,#latarwarna,#teksbentuk,.pilah) [aria-pressed=true]{background:var(--raise);color:var(--ink)}
+#carirow{display:flex;gap:8px}
+#carirow button{gap:4px}
+#carirow button svg{width:17px;height:17px}
+
+#cari{flex:1;display:flex;align-items:center;gap:8px;background:var(--raise);border-radius:12px;padding:0 8px;color:var(--dim)}
+#cari svg{width:18px;height:18px}
+#cari input{flex:1;width:100%;height:44px;border:0;background:none;color:var(--ink);font:inherit;font-size:16px;padding:0;outline:0}
+#cari:focus-within{outline:2px solid var(--on)}
+#kinds,#filters{display:flex;gap:8px;overflow-x:auto;scrollbar-width:none;margin:0 -12px;padding:2px 12px}
+#kinds{align-items:center}
+:is(#kinds,#efek,#carirow,#spotchips) button{flex:none;padding:0 12px;border-radius:999px}
+#filters{gap:8px;align-items:start;margin-top:4px;padding-top:8px;padding-bottom:8px}
+#filters>*{flex:none;width:78px;background:none;position:relative}
+#filters button{display:block;padding:0;font-size:12px;line-height:1.25;color:var(--dim);text-align:center;border-radius:12px}
+#filters img,.wait{display:block;width:78px;height:78px;object-fit:cover;border-radius:12px;background:var(--raise)}
+#filters .polos img{object-fit:contain}
+#filters .polos span{white-space:nowrap;font-weight:600;letter-spacing:.01em}
+#filters [aria-busy=true]::after{bottom:auto;margin-top:calc(50% - 11px)}
+#filters [aria-busy=true] img{clip-path:inset(2px round 11px)}
+#filters span{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;overflow-wrap:anywhere;margin:4px 0 4px}
+#filters .add svg{display:block;box-sizing:border-box;width:100%;height:auto;aspect-ratio:1;padding:24px;border-radius:12px;background:var(--raise);color:var(--ink)}
+#ownrow{display:flex;align-items:center;gap:8px;margin:2px 0 8px;color:var(--dim)}
+#ownrow p{flex:1;margin:0}
+#ownrow button{flex:none;color:var(--ink)}
+#filters [aria-pressed=true]{color:var(--ink)}
+#filters [aria-pressed=true] img{outline:2.5px solid var(--on);outline-offset:2px}
+#filters .fv{position:absolute;right:3px;top:3px;width:24px;height:28px;display:none;place-items:center;border-radius:8px;background:#000a;color:#fff}
+#filters .fv svg{width:15px;height:15px}
+#filters [aria-pressed=true] .fv,#filters .suka .fv{display:grid}
+#filters .suka .fv svg,#bintang[aria-pressed=true] svg{fill:currentColor}
+#ketemu{margin:0;color:var(--dim)}
+#ketemu:empty{display:none}
+#pakai{position:relative}
+#kepala{display:flex;flex-wrap:wrap;align-items:center;gap:4px 8px}
+#note{flex:1}
+#kepala button{flex:none}
+#ubah,#kepala button.ico{min-height:36px;height:36px}
+#ubah{padding:0 12px}
+#kepala button.ico{width:36px}
+#look.efek>:not(#pakai),#look.efek #strengthrow,#look.efek #bintang,.polos:not(.efek)>#pakai{display:none}
+#look.efek #pakai{gap:12px}
+#laci #skinrow{display:flex;justify-content:space-between;margin-top:8px}
+#refrow{display:flex;flex-wrap:wrap;gap:12px;align-items:center;margin-top:8px}
+#refrow:has(#cara[hidden]) #report{display:none} /* perbandingan warnanya cuma buat foto contoh, bukan filter */
+/* Satu-satunya tombol berwarna dan berbentuk kapsul di halaman ini: jalan ke fitur utamanya, meniru foto lain */
+#refpick{flex:1 0 100%;min-height:48px;border-radius:999px;background:var(--pop);color:#1d1400;font-weight:600}
+#refpick svg{width:22px;height:22px}
+#refpick.on{background:none;color:var(--pop);box-shadow:inset 0 0 0 1.5px var(--pop)}
+@media(hover:hover){#refpick:hover{background:#ffd27a}#refpick.on:hover{background:#ffc24b1f}}
+#refimg{width:64px;height:64px;border-radius:12px;object-fit:cover;flex:none}
+#cara{flex:1 0 100%}
+#tones{flex:1;display:flex;height:14px;border-radius:4px;overflow:hidden}
+#tones i{flex:1}
+#note{display:block;line-height:1.35;color:var(--dim)}
+#report{display:grid;grid-template-columns:auto repeat(3,1fr);gap:4px 8px;align-items:center;width:min(100%,820px);margin:4px 0 8px;font-size:12px;color:var(--dim)}
+#report[hidden]{display:none}
+#report i{height:18px;border-radius:4px}
+#report span:nth-child(4n+1){color:var(--ink);padding-right:8px}
+#report p{grid-column:1/-1;margin:0}
+.row{display:grid;grid-template-columns:1fr auto;align-items:center}
+#alas{position:absolute;pointer-events:none}
+.paint #alas{opacity:.62}
+/* Hapus latar: sakelarnya paling menonjol, lalu latar barunya, lalu alat pembetulnya yang lebih kalem */
+#latar .switch>span{display:grid;align-content:center;gap:4px;line-height:1.25;font-size:16px;font-weight:600}
+#latar small{font-weight:400;color:var(--dim)}
+#latarisi{display:grid;grid-template-columns:1fr auto;align-items:center;gap:8px;padding:8px 0 8px}
+#latarisi>:not(b,#latarulang){grid-column:1/-1}
+#latarisi b{font-size:12px;font-weight:500;color:var(--dim)}
+#latarwarna{display:grid;grid-template-columns:1.35fr 1fr 1fr;margin-bottom:4px}
+#latarisi #brushsize{margin:4px 0;grid-template-columns:1fr}
+#latarisi #brushsize label{position:absolute;opacity:0;pointer-events:none}
+#latarwarna i{flex:none;width:16px;height:16px;border-radius:50%;box-shadow:0 0 0 1px #8a8a8a;background:repeating-conic-gradient(#bbb 0 25%,#fff 0 50%) 0 0/8px 8px}
+#latarwarna [data-w=putih] i{background:#fff}
+#latarwarna [data-w=hitam] i{background:#000}
+#latarpilih{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+#latarpilih button{display:grid;gap:4px;justify-items:center;align-content:center;min-height:56px;padding:0;font-size:12px;font-weight:500;white-space:nowrap;letter-spacing:-.01em}
+#latarpilih svg{width:20px;height:20px}
+
+#latarulang{min-height:28px;padding:0 0 0 12px;background:none;font-size:12px;text-decoration:underline;text-underline-offset:3px}
+#kurvarow{gap:8px;padding:2px 0 8px}
+#kurvarow>*{grid-column:1/-1}
+#kurvarow{--merah:#ff7a6e;--hijau:#63d26d;--biru:#74acff}
+[data-j=merah]{--g:var(--merah)}[data-j=hijau]{--g:var(--hijau)}[data-j=biru]{--g:var(--biru)}
+#jenis [aria-pressed=true]{box-shadow:inset 0 -2px var(--g,var(--ink))}
+#jenis i{display:none;width:6px;height:6px;border-radius:50%;background:var(--g,var(--ink))}
+#jenis .set i{display:block}
+#bidang{position:relative;height:clamp(140px,28vh,230px);margin:8px 12px 0;touch-action:none;cursor:crosshair;border-radius:4px}
+#bidang svg{display:block;width:100%;height:100%;overflow:visible;fill:none;stroke-width:1}
+#kurvarow path{vector-effect:non-scaling-stroke}
+#sebaran{fill:var(--dim);opacity:.22;stroke:none}
+.kotak{stroke:var(--line)}
+#bantu{stroke:var(--g,var(--ink));stroke-dasharray:2 4;opacity:.7}
+#semula{stroke:var(--dim);stroke-dasharray:5 4;opacity:.8}
+#garis{stroke:var(--g,var(--ink));stroke-width:2.5}
+#bidang span{position:absolute;font-size:12px;color:var(--dim);pointer-events:none}
+#naik{left:6px;top:4px}#turun{right:6px;bottom:4px}
+#titik i{position:absolute;width:16px;height:16px;margin:-8px 0 0 -8px;border-radius:50%;border:2.5px solid var(--g,var(--ink));background:var(--panel);pointer-events:none;transition:box-shadow .15s}
+#titik .on{background:var(--g,var(--ink));box-shadow:0 0 0 7px #ffffff30}
+#kurvakaki{display:flex;align-items:center;gap:8px;min-height:36px}
+#kurvakaki #angka{flex:1;text-align:left}
+#hapustitik{min-height:36px;padding:0 12px}
+#bentuk{display:grid;grid-template-columns:repeat(6,1fr);gap:8px}
+#dials #bentuk{grid-template-columns:repeat(5,1fr)}
+#bentuk button{flex-direction:column;gap:2px;min-height:56px;padding:8px 0;font-size:12px}
+#bentuk svg{width:22px;height:22px;fill:none;stroke-width:2;stroke:var(--g,var(--ink))}
+#bentuk path{stroke:var(--g,var(--ink))}
+#campurrow{gap:4px 8px;grid-template-columns:auto minmax(0,1fr) auto}
+#warna8,#campurkepala{grid-column:1/-1;display:flex;align-items:center;justify-content:space-between}
+#warna8 button{flex:1;min-height:44px;min-width:0;padding:0;background:none;position:relative}
+#warna8 button::before{content:"";width:28px;height:28px;border-radius:50%;background:var(--w)}
+#warna8 [aria-pressed=true]::before{box-shadow:0 0 0 3px var(--panel),0 0 0 5px var(--on)}
+#warna8 .jarang::before{opacity:.3}
+#warna8 .set::after{content:"";position:absolute;bottom:0;left:50%;width:5px;height:5px;margin-left:-2.5px;border-radius:50%;background:var(--ink)}
+#campurkepala{min-height:36px}
+/* Halaman di dalam Atur (Kurva, Color mixer, Color Grading): kelompok dan ikonnya hilang, judulnya ganti, dan silangnya jadi tombol kembali */
+#dalambalik,.dalam #batal{display:none}
+.dalam #dalambalik{display:grid}
+.ulangdalam{position:absolute;right:52px;bottom:0}
+.dalam :is(#groups,#chips),#adjust>#chips>:not(.here),.masuk{display:none!important}
+#groups{margin-bottom:8px}
+.bedanya{grid-column:1/-1;margin-top:-8px;line-height:1.35;color:var(--dim)}
+#campurrow label{grid-column:1}
+#campurrow input[type=range],#r-lum{--bar:30px;grid-column:2;width:100%;height:40px;margin:0;background:var(--jalur,linear-gradient(90deg,#141414,#8a8a8a,#fff)) center/100% 6px no-repeat}
+#campurrow .ketik{grid-column:3}
+#campurrow .ketik,#gradingangka .ketik{height:36px}
+/* Rodanya di kiri, angkanya di kanan setinggi rodanya */
+#grading{--d:clamp(148px,23vh,172px);grid-column:1/-1;display:grid;grid-template-columns:var(--d) minmax(0,1fr);gap:12px 16px;align-items:center}
+#zona{grid-column:1/-1}
+#zona button{gap:8px}
+#zona i{width:12px;height:12px;border-radius:50%;background:#8a8a8a}
+#roda{position:relative;height:var(--d);border-radius:50%;touch-action:none;cursor:crosshair;box-shadow:0 0 0 4px var(--panel),0 0 0 5px var(--line)}
+#roda i{position:absolute;width:10px;height:10px;margin:-4px;border-radius:50%;border:2px solid #fffc;box-shadow:0 0 0 1px #0006;pointer-events:none}
+#roda .ini{width:24px;height:28px;margin:-12px;border:3px solid #fff;z-index:1;box-shadow:0 1px 6px #0008,inset 0 0 0 1px #0006}
+#gradingangka{display:grid;grid-template-columns:1fr auto;gap:4px 8px;align-items:center}
+#gradingangka>[type=range]{grid-column:1/-1}
+#jenismask{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+#jenismask[hidden]{display:none}
+#jenismask button{flex-direction:column;justify-content:flex-start;gap:4px;padding:12px 8px 12px;border-radius:12px;text-align:center}
+#jenismask svg{width:28px;height:28px;margin-bottom:4px}
+#jenismask small{font-size:12px;line-height:1.3;color:var(--dim)}
+#masknya{display:grid;gap:4px;margin:0 0 4px}
+#masknya[hidden],#app:not(.lembut) :is(#c-lembut,#lembutrow){display:none!important}
+#kenarow{display:flex;gap:8px}
+.pilah{display:flex;flex:1;align-items:center}
+.pilah[hidden]{display:none}
+.pilah>span{all:unset;touch-action:inherit;padding:0 8px 0 8px;font-size:12px;color:var(--dim);white-space:nowrap}
+.pilah button{flex:1}
+#balikmask{min-height:48px;padding:0 16px}
+
+#topeng{position:absolute;inset:0;overflow:hidden;pointer-events:none}
+#topeng[hidden]{display:none}
+#topeng svg{position:absolute;inset:0;width:100%;height:100%;fill:none;stroke:#fff;stroke-width:1.5;filter:drop-shadow(0 0 1px #000)}
+#topeng button{position:absolute;width:44px;height:44px;min-height:0;padding:0;background:none;transform:translate(-50%,-50%);touch-action:none;pointer-events:auto;cursor:grab}
+#topeng button::after{content:"";width:14px;height:14px;border-radius:50%;background:#fff;box-shadow:0 0 0 1.5px #000a}
+#topeng #tengah::after{width:18px;height:18px;background:#0008;border:2px solid #fff}
+#pipetrow button{grid-column:1/-1;display:flex;align-items:center;justify-content:center;gap:8px}
+
+#stage{touch-action:none}
+.besar #view{cursor:grab}
+.tunjuk #view{cursor:crosshair}
+/* Angkanya bisa diketik. 16px: di bawah itu iPhone memperbesar halamannya sendiri waktu kotaknya dipencet */
+.ketik{box-sizing:border-box;width:58px;height:40px;padding:0;border:1px solid #5a5a5a;border-radius:8px;background:var(--bg);color:var(--ink);font:inherit;font-size:16px;font-variant-numeric:tabular-nums;text-align:center;appearance:textfield;-moz-appearance:textfield}
+.ketik::-webkit-inner-spin-button,.ketik::-webkit-outer-spin-button{appearance:none;-webkit-appearance:none;margin:0}
+.ketik:hover{border-color:var(--dim)}
+.ketik:focus{outline:2px solid var(--on);outline-offset:-1px}
+.val{display:flex;align-items:center}
+.val button{order:-1;width:44px;padding:0;background:none;color:var(--dim)}
+.val button svg{width:17px;height:17px}
+/* Di iPhone geserannya cuma bisa dipegang tepat di gagangnya. Gagangnya selebar 36px, yang digambar cuma batang di tengahnya */
+input[type=range]{--bar:46px;--step:2.5%;grid-column:1/-1;appearance:none;-webkit-appearance:none;width:calc(100% + 24px);height:60px;margin:0 -12px;cursor:ew-resize;touch-action:pan-y;border-radius:6px;
+  background:repeating-linear-gradient(90deg,#8a8a8a 0 1px,#0000 1px var(--step)) center/calc(100% - 36px) 16px no-repeat,linear-gradient(#ddd,#ddd) calc(17px + (100% - 34px)*var(--zero,.5)) 50%/2px 28px no-repeat}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;box-sizing:border-box;width:36px;height:var(--bar);border:solid #0000;border-width:0 15px;border-radius:18px/3px;box-shadow:none;background:linear-gradient(var(--on),var(--on)) padding-box,linear-gradient(90deg,#0000 9px,var(--panel) 9px 27px,#0000 27px) border-box}
+input[type=range]::-moz-range-thumb{box-sizing:border-box;width:36px;height:var(--bar);border:solid #0000;border-width:0 15px;border-radius:18px/3px;box-shadow:none;background:linear-gradient(var(--on),var(--on)) padding-box,linear-gradient(90deg,#0000 9px,var(--panel) 9px 27px,#0000 27px) border-box}
+.switch{display:flex;align-items:center;justify-content:space-between;min-height:44px;cursor:pointer}
+.switch input{appearance:none;-webkit-appearance:none;width:46px;height:28px;border-radius:14px;background:#6b6b6b;margin:0;position:relative;transition:background .15s;cursor:pointer}
+.switch input::after{content:"";position:absolute;width:22px;height:22px;border-radius:50%;background:var(--off);left:3px;top:3px;transition:transform .15s}
+.switch input:checked{background:var(--on)}
+.switch input:checked::after{transform:translateX(18px)}
+#work{position:absolute;grid-row:2/3;grid-column:1/-1;left:50%;top:50%;transform:translate(-50%,-50%);z-index:2;display:grid;justify-items:center;gap:12px;background:#141414d9;border-radius:12px;padding:16px 24px;white-space:nowrap;font-variant-numeric:tabular-nums;pointer-events:none}
+#work::before{content:"";width:36px;height:36px;border-radius:50%;border:3px solid #ffffff33;border-top-color:var(--on);animation:spin .8s linear infinite}
+@keyframes spin{to{transform:rotate(1turn)}}
+#scan{position:absolute;overflow:hidden;pointer-events:none}
+#scan::after{content:"";position:absolute;inset:0;border-bottom:2px solid #ffffffd9;background:linear-gradient(#0000 75%,#ffffff2e);animation:sweep 1.4s ease-in-out infinite alternate}
+@keyframes sweep{from{transform:translateY(-100%)}}
+.row .switch,.amount,.peek,#grown,#facenote,#nodanote,.keep{grid-column:1/-1}
+.amount{display:grid;grid-template-columns:1fr auto;align-items:center}
+#glows,#butirs,#auras{grid-column:1/-1;margin:8px 0 4px}
+#cara{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:8px}
+#cara[hidden],#efek[hidden],#copynote:empty{display:none}
+#cara button{padding:0}
+
+#efek{display:flex;gap:8px;overflow-x:auto;scrollbar-width:none;margin:0 -12px;padding:0 12px}
+#pasang{display:inline;min-height:0;padding:0;background:none;border-radius:0;color:var(--ink);font:inherit;font-weight:600;text-decoration:underline;text-underline-offset:3px}
+.peek{display:grid;grid-template-columns:1fr 1fr;gap:4px;margin:4px 0 8px}
+.peek figure{margin:0}
+.peek canvas{display:block;width:100%;aspect-ratio:3/2;object-fit:cover;border-radius:8px}
+.peek figcaption{display:flex;flex-wrap:wrap;justify-content:space-between;gap:0 8px;padding:4px 2px 0;font-size:12px;line-height:1.35}
+.peek figcaption span{color:var(--dim);font-variant-numeric:tabular-nums;white-space:nowrap}
+#grown:empty{display:none}
+#spotchips{display:flex;gap:8px;overflow-x:auto;scrollbar-width:none;margin:0 -12px 8px;padding:2px 12px}
+#spotchips i{width:12px;height:12px;border-radius:50%}
+#spotchips .off{color:var(--dim)}
+#spotchips .off i{opacity:.35}
+
+#tasterow{display:flex;gap:8px;margin-top:8px;flex-wrap:wrap}
+#tasterow button{flex:1 1 104px;padding:0 8px;white-space:nowrap}
+#tasterow svg{width:19px;height:19px}
+#spotnote,#tastenote,#grown,#facenote,#nodanote,#copynote{margin:0;color:var(--dim)}
+#copynote{font-size:12px;line-height:1.35}
+#spotretry{margin-top:8px}
+#dials .luar,#dials #groups>:last-child,#dials #bentuk>:first-child{display:none}
+#spotkepala{display:flex;align-items:center;gap:12px;min-height:44px}
+#spotkepala .switch{display:contents}
+#spotname{flex:1}
+#spoton{order:1}
+#spotreset{min-height:36px;padding:0 12px}
+#brush{display:flex;gap:8px;margin-top:12px;flex-wrap:wrap}
+#brush button{flex:1 1 auto;padding:0 8px;white-space:nowrap}
+
+#magic{display:flex;gap:12px;align-items:center;margin-top:8px;color:var(--dim)}
+#magic span{flex:1}
+#magic button{flex:none;padding:0 12px;color:var(--ink)}
+#brushsize{display:grid;grid-template-columns:auto minmax(0,1fr);align-items:center;gap:12px}
+#brushsize input[type=range]{--bar:36px;grid-column:auto;height:48px}
+#sun{position:absolute;width:44px;height:44px;min-height:0;padding:0;border:0;background:none;transform:translate(-50%,-50%);touch-action:none;cursor:grab}
+#sun::after{content:"";width:20px;height:20px;border-radius:50%;background:#ffd84a;border:2px solid #fff;box-shadow:0 0 0 1px var(--off)}
+/* Bingkai potong. Sekelilingnya digelapkan dengan warna halamannya sendiri, jadi panggungnya tidak ikut kelihatan berubah */
+.cut #stage{padding:24px}
+#tulisan{grid-area:1/1;position:relative;pointer-events:none}
+#tulisan canvas{position:absolute;left:0;top:0}
+#tulisan.px::before,#tulisan.py::after{content:"";position:absolute;background:var(--pop)}
+#tulisan.px::before{left:var(--tx);top:0;bottom:0;width:1.5px}
+#tulisan.py::after{top:var(--ty);left:0;right:0;height:1.5px}
+#tekskotak{position:absolute;left:0;top:0;border-radius:6px;box-shadow:0 0 0 1.5px #fff,0 0 0 2.5px #0006;touch-action:none;cursor:grab;outline:none}
+#tekskotak:focus-visible{box-shadow:0 0 0 2.5px #fff,0 0 0 4px #0008}
+#teksbuang,#tekspegang{position:absolute;width:44px;height:44px;min-height:0;padding:0;margin:-22px;display:grid;place-items:center;background:none;touch-action:none}
+#teksbuang{left:0;top:0}
+#tekspegang{left:100%;top:100%;cursor:nwse-resize}
+#teksbuang svg,#tekspegang svg{width:26px;height:26px;padding:5px;border-radius:50%;background:#fff;color:#111;box-shadow:0 1px 5px #0008}
+#teks{display:grid;gap:8px;align-content:start;grid-auto-rows:max-content}
+#teksatas{display:grid;grid-template-columns:1fr 48px;gap:8px;align-items:start}
+#teksisi{display:block;width:100%;min-height:48px;height:48px;max-height:104px;padding:12px 12px;border:1px solid #5a5a5a;border-radius:12px;background:var(--bg);color:var(--ink);font:inherit;font-size:16px;line-height:1.4;resize:none}
+#teksisi:focus{outline:2px solid var(--on);outline-offset:-1px}
+#teksbaru{height:48px;padding:0;border-radius:12px}
+#hurufnya{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+#hurufnya button{padding:0;overflow:hidden}
+#hurufnya i{width:96px;height:36px;flex:none;background:var(--contoh) 0 calc(var(--i)*-36px)/96px auto no-repeat}
+#hurufnya.polos i{width:auto;height:auto;background:none;font-style:normal;font-size:12px}
+:is(#compare,#balikmask,#pipet,#tekspipet)[aria-pressed=true],:is(#kinds,#efek,#carirow,#latarpilih,#cara,#spotchips,#brush,#ratios,#bentuk,#hurufnya) [aria-pressed=true]{color:var(--ink);box-shadow:inset 0 0 0 2px var(--ink)}
+#teksgaya{display:grid;grid-template-columns:auto 1fr 1fr;gap:8px;align-items:center}
+#teksbentuk{display:grid;grid-template-columns:repeat(3,38px)}
+#teksbentuk button{padding:0;font:500 16px/1 Inter,system-ui,sans-serif}
+#teksbentuk b{font-weight:700}#teksbentuk i{font-family:Georgia,serif;font-size:20px}
+.palet{grid-column:1/-1;order:1;display:flex;overflow-x:auto;scrollbar-width:none;touch-action:pan-x}
+.palet button{flex:1 0 34px;height:44px;min-height:0;padding:0;background:none}
+label.lain{position:relative}
+.palet i,.lain i{width:26px;height:26px;border-radius:50%;box-shadow:0 0 0 1px #8a8a8a}
+.palet [aria-pressed=true] i,.lain.on i{box-shadow:0 0 0 2.5px var(--panel),0 0 0 5px #fff}
+/* Warna bebas dan pipet: tombol bertulisan, supaya beda dari bulatan warnanya */
+#warnalain,#tekspipet{position:relative;padding:0 4px;gap:4px;font-size:12px;white-space:nowrap;border-radius:999px}
+#warnalain,#tekspipet:not([aria-pressed=true]){background:none;box-shadow:inset 0 0 0 1px #5a5a5a}
+#warnalain i{flex:none;width:20px;height:20px;box-shadow:none}
+.lain i{background:radial-gradient(var(--w,#0000) 48%,#0000 52%),conic-gradient(#f66,#fd4,#5d6,#4cf,#76f,#f6c,#f66)}
+#mixrows label.lain{background:none;padding:0 0 0 8px;width:44px}
+.lain input{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer}
+@media(min-width:860px){#mixrows [data-k=alas]{grid-template-columns:auto 1fr auto;gap:8px}#mixwarna{grid-column:2;order:0}#teksgaya{grid-template-columns:auto auto auto}#teksbentuk{grid-template-columns:repeat(3,28px)}.palet button{flex-basis:28px}.palet i{width:20px;height:20px}}
+@media(max-width:375px){#teksbentuk{grid-template-columns:repeat(3,34px)}}
+@media(max-width:345px){#warnalain i,#tekspipet svg{display:none}}
+#tetes{position:absolute;z-index:4;pointer-events:none;transition:transform .15s}
+#tetes svg{animation:muncul .2s;transform-origin:50% 125%;position:absolute;left:-30px;bottom:18px;width:60px;height:72px;fill:currentColor;stroke:#fff;stroke-width:3;filter:drop-shadow(0 1px 3px #0009)}
+#tetes::after{content:"";position:absolute;inset:-7px;border-radius:50%;border:2.5px solid #fff;box-shadow:0 0 3px #000}
+#teksbesar{grid-template-columns:auto minmax(0,1fr) auto;column-gap:12px}
+#teksbesar input{grid-area:auto;margin:0}#teksbesar input[type=range]{width:100%}
+#cropbox{position:absolute;box-shadow:0 0 0 1px #fffc,0 0 0 200vmax #1c1c1cb8;touch-action:none;cursor:move;outline:none}
+#cropbox:focus-visible{box-shadow:0 0 0 2.5px #fff,0 0 0 200vmax #1c1c1cb8}
+#cropbox::before,#cropbox::after{content:"";position:absolute;inset:0 33.33%;border:solid #fff;border-width:0 1px;opacity:.28;pointer-events:none;transition:opacity .15s}
+#cropbox::after{inset:33.33% 0;border-width:1px 0}
+#cropbox.on::before,#cropbox.on::after{opacity:.6}
+#cropbox i{position:absolute;touch-action:none}
+#cropbox i:nth-child(-n+2){left:22px;right:22px;height:36px;margin:-18px 0;cursor:ns-resize}
+#cropbox i:nth-child(3),#cropbox i:nth-child(4){top:22px;bottom:22px;width:36px;margin:0 -18px;cursor:ew-resize}
+#cropbox i:nth-child(1){top:0}#cropbox i:nth-child(2){top:100%}#cropbox i:nth-child(3){left:0}#cropbox i:nth-child(4){left:100%}
+#cropbox i:nth-child(n+5){width:48px;height:48px;margin:-24px}
+#cropbox i:nth-child(5){left:0;top:0;cursor:nwse-resize}#cropbox i:nth-child(6){left:100%;top:0;cursor:nesw-resize}#cropbox i:nth-child(7){left:0;top:100%;cursor:nesw-resize}#cropbox i:nth-child(8){left:100%;top:100%;cursor:nwse-resize}
+#cropbox i::after{content:"";position:absolute;background:#fff;border-radius:2px}
+#cropbox i:nth-child(-n+2)::after{left:calc(50% - 12px);width:24px;height:4px;top:16px}
+#cropbox i:nth-child(3)::after,#cropbox i:nth-child(4)::after{top:calc(50% - 12px);height:24px;width:4px;left:16px}
+#cropbox i:nth-child(n+5)::after{width:22px;height:22px;left:21px;top:21px;background:none;border:solid #fff;border-width:4px 0 0 4px;border-radius:3px 0 0}
+#cropbox i:nth-child(6)::after{transform:translateX(-16px) scaleX(-1)}#cropbox i:nth-child(7)::after{transform:translateY(-16px) scaleY(-1)}#cropbox i:nth-child(8)::after{transform:translate(-16px,-16px) scale(-1)}
+#ratios{display:grid;grid-template-columns:repeat(5,1fr);gap:8px}
+#ratios button{flex-direction:column;gap:4px;min-height:56px;padding:0;font-size:12px}
+#ratios i{border:1.75px solid;border-radius:3px}
+#ratios button[data-r=""] i{background:currentColor}
+#ratios button[data-r=bebas] i{border-style:dashed}
+
+#croprow{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:8px}
+#cropnote{margin:0;min-width:80px;line-height:1.35}
+#cropnote span{display:block;color:var(--dim)}
+#croprow button{flex:none;white-space:nowrap}
+#ring{position:absolute;border:2px solid var(--on);box-shadow:0 0 0 1px var(--off);border-radius:50%;transform:translate(-50%,-50%);pointer-events:none}
+#trace{position:absolute;inset:0;width:100%;height:100%;stroke:var(--on);stroke-width:4;filter:drop-shadow(0 0 2px #000);pointer-events:none}
+.paint #view{touch-action:none;cursor:none}
+.pick #view{cursor:crosshair}
+.chips{display:flex;gap:4px;overflow-x:auto;scrollbar-width:none;margin:0 -12px;padding:2px 12px}
+.chips button{flex:none;flex-direction:column;gap:4px;min-width:86px;height:64px;padding:0 4px;white-space:nowrap;background:none;font-size:12px;color:var(--dim)}
+.chips [aria-pressed=true]{background:var(--raise);color:var(--ink)}
+.chips .set svg{stroke-width:2.75;color:var(--ink)}
+.rows .row:not(.on){display:none}
+#savedbox{width:min(100%,720px);margin:8px 0 8px;color:var(--dim)}
+#saved{display:flex;gap:8px;overflow-x:auto;scrollbar-width:none;padding:4px 4px;color:var(--ink)}
+#saved button{flex:none;padding:0 12px}
+#saved button.nu{width:52px;height:56px;padding:0;gap:0;overflow:hidden}
+#saved .nu img{width:100%;height:100%;object-fit:cover}
+#saved .nu i{flex:1;height:100%}
+#saved .nu[aria-pressed=true]{outline:3px solid var(--on)}
+#saved button:not(.nu){height:56px}
+#toast{position:fixed;left:50%;top:84px;width:max-content;transform:translateX(-50%);background:var(--on);color:var(--off);border-radius:12px;padding:12px 16px;font-weight:500;max-width:calc(100vw - 32px);z-index:9;text-align:center}
+#toast.bad{background:var(--bad)}
+#toast:has(button){display:flex;align-items:center;gap:4px;padding:2px 4px 2px 16px;text-align:left}
+#toast button{flex:none;width:44px;height:44px;min-height:0;padding:0;background:none;color:inherit}
+#toast button:hover{background:#0000001f}#toast button:not(.ico){width:auto;padding:0 12px;font-weight:600;text-decoration:underline;text-underline-offset:3px}
+dialog{width:min(100vw - 32px,380px);box-sizing:border-box;border:0;border-radius:16px;padding:24px;background:var(--panel);color:var(--ink)}
+#luar{text-align:center}
+#luar[open]{display:grid;gap:12px}
+dialog::backdrop{background:#000000b3}
+dialog h2{font-size:20px;line-height:1.15;letter-spacing:-.02em;font-weight:600;margin:0;text-wrap:balance}
+dialog p{margin:0;color:var(--dim);line-height:1.4;text-wrap:balance}
+#format{width:min(100vw - 32px,340px)}
+#format[open]{display:grid;gap:8px;height:max-content;align-content:start}
+#format h2{margin-bottom:8px}
+#format button{display:grid;gap:2px;justify-content:start;justify-items:start;align-content:center;min-height:64px;padding:8px 16px;text-align:left}
+#format b{font-size:16px;font-weight:600}
+#format small{font-weight:400;opacity:.72}
+#luarke{display:grid;place-items:center;min-height:56px;border-radius:12px;background:var(--on);color:var(--off);font-weight:600;font-size:16px;text-decoration:none}
+#luarke[hidden]{display:none}
+#kotaksaran{width:min(100vw - 32px,440px);max-height:calc(100dvh - 32px);overflow-y:auto}
+#formsaran{display:grid;gap:8px}
+#formsaran h2{text-wrap:pretty}
+#formsaran label{margin-top:8px;font-weight:500}
+#formsaran small{font-weight:400;color:var(--dim)}
+#formsaran textarea,#formsaran input{font:inherit;color:inherit;width:100%;box-sizing:border-box;min-height:48px;padding:12px;border:1px solid #7a7a7a;border-radius:12px;background:var(--bg);resize:none}
+#formsaran ::placeholder{color:var(--dim);opacity:1}
+#formsaran [aria-invalid=true]{border-color:var(--bad)}
+#formsaran #salahsaran{color:var(--bad)}
+#formsaran div{display:flex;gap:8px;margin-top:8px}
+#formsaran div button{flex:1;min-height:48px}
+#tip{position:fixed;left:50%;top:calc(env(safe-area-inset-top,0px) + 76px);width:max-content;max-width:calc(100vw - 24px);transform:translate(-50%,calc(-100% - 160px));visibility:hidden;transition:transform .35s ease,visibility .35s;display:flex;align-items:center;gap:4px;background:#ffd84a;color:var(--off);border-radius:12px;padding:4px 4px 4px 16px;line-height:1.35;z-index:8;box-shadow:0 4px 20px #0007}
+#tip.on{transform:translate(-50%,0);visibility:visible}
+#tip p{margin:8px 0}
+#tip .ico:hover{background:#0000001f}
+#tipon{flex:none;padding:0 12px;background:var(--off)}
+#tip button:focus-visible{outline-color:var(--off);outline-offset:-4px}
+#tip.on~#toast{top:calc(env(safe-area-inset-top,0px) + 154px)}
+
+@media(min-width:860px){
+  #app{grid-template:auto minmax(0,1fr) auto/minmax(0,1fr) 92px}
+  #app.buka,#app:has(#mixpanel:not([hidden])){grid-template-columns:minmax(0,1fr) clamp(412px,34vw,456px)}
+  #reel{grid-row:3;grid-column:1}
+  #panel,#mixpanel{grid-row:2/4;grid-column:2}
+  #look.efek #pakai{margin-top:0}
+  header{grid-column:1/-1;padding:16px 16px 8px}
+  #start,#mix{grid-row:2;grid-column:1/-1}
+  /* Laptop: fotonya di kanan setinggi layar, ajakannya di kiri */
+  #start{display:grid;grid-template-columns:400px minmax(0,560px);grid-template-rows:1fr repeat(6,max-content) 1fr;align-content:center;justify-content:center;gap:16px 48px;padding:16px 24px}
+  #start>*{grid-column:1;width:100%}#start :is(#ajakan,h2,p,small){text-align:left}#start h2{font-size:40px}#start #ajakan p{margin:12px 0 8px}
+  #pamer{grid-column:2;grid-row:1/9;max-height:none;height:min(70vh,520px)}#start::before,#start::after{content:""}#start::before{grid-row:1}
+  .stage{padding:8px 24px 24px}
+  .stage:not([hidden])~#work{grid-column:1/2}
+  .panel{border-radius:16px 0 0 0;overflow:hidden;align-content:start}
+  .pane,#mixpanel{overflow-y:auto;scrollbar-width:thin;scrollbar-color:var(--line) transparent}
+  .panel .pane{padding:12px 16px 16px;min-height:0}
+  /* Satu halaman sekali tampil. Menunya tegak di kanan, jadi tidak memakan tinggi layar */
+  #panel{grid-template:auto minmax(0,1fr)/minmax(0,1fr) 92px;align-content:stretch}
+  #app:not(.buka) #panel{grid-template-columns:92px}
+  #tabs{grid-area:1/-2/3/-1;flex-direction:column;gap:4px;padding:8px 8px;overflow-y:auto;min-height:0;background:var(--panel);border-left:1px solid #ffffff24}
+  #tabs button{flex:0 0 auto;min-height:0;height:56px;gap:4px}
+  #tabs svg{width:24px;height:28px}
+  #tabs button:hover{color:var(--ink)}
+  #kepalaalat{grid-area:1/1;padding:8px 8px 0}
+  #pegang{display:none}
+  #reel{padding:0 16px 8px 0}
+  #strip{padding:8px 0 0 16px}
+  #strip button,#strip span,#strip .foto{width:44px;height:44px}
+  #strip .silang{right:-12px}
+  #strip [aria-current=true] img{width:34px;height:36px}
+  #all{height:44px;margin:0;font-size:12px}
+  #panel .pane{grid-area:2/1}
+  .chips{display:none}
+  /* Satu bagian: kalau layarnya pendek sekali, cuma daftar gesernya yang digeser */
+  .one #spots,#spotone:not([hidden]),#dials{display:flex;flex-direction:column;min-height:0}#spotchips,#spotone>*{flex:none}#spotone>#dials{flex:0 1 auto}.dalam #brush{display:none}#dials #rows{min-height:0;overflow-y:auto;scrollbar-width:thin}
+  #spotchips{flex-wrap:wrap;overflow:visible}
+  #groups button,#zona button,#glows button,#butirs button,#auras button{min-height:36px}
+  .panel #look{gap:8px}
+  #kinds{flex-wrap:wrap;overflow:visible;margin:0;padding:0;gap:4px}
+  #kinds button{min-height:28px;padding:0 8px;font-size:12px}
+  #pakai{margin-top:auto}
+  /* Kalau layarnya pendek sekali (browser di-zoom), cuma daftar filternya yang digeser. Cari, kelompok, dan kekuatan tetap kelihatan */
+  .panel #look>#filters{flex:0 1 auto;min-height:96px;overflow-y:auto;scrollbar-width:thin;align-content:start;grid-auto-rows:max-content}
+  #efek button{flex:1 1 auto;padding:0 8px;font-size:12px;min-height:36px}
+  #sumber button,#carirow button{min-height:36px}
+  #cari input{height:36px;font-size:14px}
+  #filters{display:grid;grid-template-columns:repeat(5,1fr);overflow:visible;margin:0;padding:4px;gap:8px 8px}
+  #filters>*,#filters img,.wait{width:100%}
+  #filters img,.wait{height:auto;aspect-ratio:1}
+  #refpick{flex:none;min-height:40px;border-radius:999px;font-size:14px;padding:0 12px}
+  #refpick svg{width:18px;height:18px}
+  #cara button{font-size:12px}
+  .rows .row:not(.on){display:grid}
+  #rows .row:not(.here),#rows>:is(#kurvarow,#campurrow,#gradingrow),.dalam #rows>.row{display:none}
+  #app.dalam #rows>.row.on{display:grid}
+  /* Pintu ke Kurva, Color mixer, dan Color Grading: paling bawah di kelompoknya */
+  #app:not(.dalam) .masuk.here:not(#dials .luar){display:flex!important;width:100%;min-height:44px;margin-top:8px;padding:0 12px;gap:8px;font-size:14px;font-weight:500;text-align:left}
+  .masuk span{flex:1}
+  .masuk svg{width:20px;height:20px}
+  .masuk::after{content:"";width:8px;height:8px;margin-right:4px;border:solid var(--dim);border-width:2px 2px 0 0;transform:rotate(45deg)}
+  .masuk i{width:7px;height:7px;border-radius:50%}
+  .masuk.set i{background:var(--on)}
+  .bedanya{display:none}
+  /* Nama, geseran, dan angkanya sebaris */
+  #strengthrow{grid-template-columns:auto minmax(0,1fr) auto}
+  #strengthrow,#rows .row{grid-auto-flow:dense}
+  #rows .row{grid-template-columns:96px minmax(0,1fr) auto}
+  #strengthrow>label,#rows .row>label:not(.switch),#rows .amount>label{grid-column:1}
+  #strengthrow>input,#rows .row>input,#rows .amount>input{grid-column:2;margin:0;width:100%}
+  #rows :is(#campurrow,#lembutrow)>.ketik{grid-column:3;width:48px}
+  #strengthrow>.ketik,#rows .val,#rows .amount>.ketik{grid-column:3;width:auto}
+  #rows .amount:not([hidden]){display:contents}
+  /* Yang ada rinciannya di bawah: geserannya di baris sendiri, selebar panel */
+  #rows .row:is([data-k=jelas],[data-k=noise],[data-k=noda])>input[type=range]{grid-row:2;grid-column:1/-1;--step:2.5%}
+  #rows .keep{min-height:36px;margin-bottom:8px;font-size:14px}
+  :is(#glows,#butirs).off{display:none}
+  #rows .val button{width:34px}
+  #rows .val,#rows .val button{height:36px;min-height:36px}
+  .row .ketik{width:48px;height:32px;font-size:14px}
+  input[type=range],#brushsize input[type=range]{--bar:28px;--step:5%;height:44px}}
+/* Panelnya sempit (jendela kecil atau browsernya di-zoom): tulisannya dipendekkan daripada tombolnya jadi dua baris */
+@media(min-width:860px){#croprow{flex-wrap:wrap}#zoom,#zoomnote{order:1;width:100%}#zoomnote{margin:-4px 0 0;color:var(--dim);font-size:14px}#zoom[hidden]~#zoomnote{display:none}}
+@media(min-width:860px) and (max-width:1279px){.luas{display:none}}
+/* Pendek sekali: semuanya dirapatkan supaya satu halaman tetap muat */
+@media(max-width:859px){:is(#latarwarna,#teksbentuk,.pilah) button{min-height:44px}}@media(min-width:860px) and (max-height:780px){#adjust{--b:34px}#rows .row:not(.buka)>:is(#glows,#butirs,#a-aura,#a-buram,#a-gerak){display:none}}@media(min-width:860px) and (max-height:640px){#brush{gap:4px;flex-wrap:nowrap}#brush button{font-size:12px;min-height:32px}#kepalaalat{padding-top:2px;grid-template-columns:36px 1fr 36px}#kepalaalat .ico{width:36px;min-height:32px;height:32px}#spotchips{margin-bottom:2px}#bidang{height:130px}#kurvarow{gap:4px}#jenis button,#kurvakaki,#hapustitik{min-height:32px}#cara button{font-size:12px;letter-spacing:-.01em;white-space:nowrap}#sumber{padding:2px}#sumber button,#carirow button{min-height:32px}#sumber button{font-size:14px}#cari input{height:32px}#kinds button{min-height:28px;font-size:12px}.panel #look{gap:4px;padding-block:4px}#filters{gap:4px 8px}#filters img,.wait{aspect-ratio:3/2}#filters span{margin:1px 0 0;line-height:1.15}#pakai{gap:2px}#ubah,#kepala button.ico{min-height:32px;height:32px}#refpick.on svg{display:none}#bentuk{gap:4px}#bentuk button{min-height:48px;padding:4px 0;font-size:12px;letter-spacing:-.01em}header{padding-bottom:4px}#reel #strip{padding-top:4px}#strip button,#strip span{width:36px;height:36px}#strip [aria-current=true] img{width:28px;height:28px}#groups button,#zona button{min-height:32px}.masuk.here{min-height:36px!important}#copynote{line-height:1.25;font-size:12px}#note{font-size:12px}#tabs{gap:2px;padding-block:4px}#tabs button{height:48px;gap:2px;font-size:12px}#tabs svg{width:20px;height:20px}#refpick,#efek button{min-height:36px}#panel input[type=range],#panel .switch{height:36px;min-height:36px}#ratios button{min-height:56px}}
+/* Layar yang tinggi: gambar contohnya dibesarkan */
+@media(min-width:860px) and (max-height:760px){#adjust>#rows :is(.switch,input[type=range],.val,.val button){height:var(--b,38px);min-height:var(--b,38px)}#adjust>#groups button{min-height:32px}#glows,#butirs,#auras{margin:0 0 4px;padding:4px}#glows button,#butirs button,#auras button{min-height:28px}#spotchips button{min-height:32px;padding:0 8px;font-size:12px}#spots{gap:4px;padding-block:4px}#brush{margin-top:4px}#brush button{min-height:36px}.one #bidang{height:130px}#spotkepala{min-height:36px}#spotreset{min-height:32px}.one #panel :is(.switch,input[type=range],.val,.val button){height:34px;min-height:34px}#tabs button{height:46px;gap:0}#tabs{padding-block:4px;gap:2px}#filters img,.wait{aspect-ratio:3/2}#filters [aria-busy=true]::after{margin-top:calc(33% - 11px)}#kinds button{min-height:28px}#sumber button,#carirow button{min-height:32px}#cari input{height:32px}#ubah,#kepala button.ico{min-height:32px;height:32px}#pakai{gap:2px}.panel #look{gap:4px}#filters button{font-size:12px}#filters span{margin:4px 0 0;line-height:1.2}#report,#tones,.more{display:none}#refrow{gap:8px}#refimg{width:52px;height:56px}#note{font-size:12px}#copynote{font-size:12px;line-height:1.3}.panel .pane{padding:8px 16px 8px}}
+@media(min-width:860px) and (max-height:640px){#teks{gap:4px;padding-block:4px}#hurufnya button{min-height:36px;height:36px}#teksbentuk button{min-height:32px}}
+@media(max-width:859px){#hurufnya{display:flex;overflow-x:auto;scrollbar-width:none;margin:0 -12px;padding:0 12px;touch-action:pan-x}#hurufnya button{flex:0 0 104px}#dials>#groups{display:none}.one .pane{max-height:48vh}#teks{max-height:56vh}.dalam #brush{display:none}#latar,.dalam :is(#adjust,#spots),.pane:has(#masknya:not([hidden])){max-height:56vh!important}#adjust{max-height:48vh}.pilah button{min-height:36px}#balikmask{min-height:44px}#app:has(#latar:not([hidden])) #reel,.dalam #reel{display:none}#bidang{height:clamp(104px,18vh,150px)}.pane{max-height:38vh;overflow-y:auto;scrollbar-width:none}
+  /* Di HP cari, Cocok, Favorit, dan kelompok gaya satu deretan geser, supaya fotonya tidak mengecil */
+  #strengthrow{grid-template-columns:auto minmax(0,1fr) auto;grid-auto-flow:dense;column-gap:8px}#strengthrow>label{grid-column:1}#strengthrow>input{grid-column:2;margin:0;width:100%}#strengthrow>.ketik{grid-column:3;width:58px}
+  #look{max-height:50vh;gap:8px}#jelajah{flex-direction:row;gap:8px;align-items:center;overflow-x:auto;scrollbar-width:none;margin:0 -12px;padding:4px 12px}#jelajah>*,#carirow>*{flex:none}#carirow{display:contents}#kinds{margin:0;padding:0;overflow:visible}
+  #cari{width:150px}#cari input{height:40px}:is(#carirow,#kinds) button{min-height:40px}#filters img,.wait{width:68px;height:68px}#filters>*{width:68px}#filters{margin:0 -12px;padding-block:4px;min-height:110px}#filters span{margin:4px 0 0;font-size:12px}#pakai{gap:2px}#mixpanel .pane{max-height:44vh}.buka #tabs,.buka #reel:has(#all[hidden]),.one #reel,.paint #reel,.paint #spotchips,.paint:not(.pick) #dials{display:none}.paint .pane,#crop{min-height:0}
+    #croprow{gap:8px;min-height:48px}#croprow button{padding-inline:12px}#zoomnote{display:none}#croprow:has(#zoom:not([hidden])) #cropnote{flex:1}#croprow:has(#zoom:not([hidden])) #cropnote span{display:none}
+  #ratios{display:flex;overflow-x:auto;scrollbar-width:none;margin:0 -12px;padding:2px 12px}#ratios button{flex:0 0 62px}}
+@property --tp{syntax:'*';inherits:false}
+@media(max-width:859px){#app.geser #panel .pane{height:var(--tp);max-height:calc(100dvh - 240px);min-height:0}.tinggi #filters{display:grid;grid-template-columns:repeat(auto-fill,minmax(68px,1fr));gap:8px 8px;justify-items:center;overflow:visible}}
+@media(max-width:600px){.way label,button.way{gap:12px;padding-inline:12px}#saran span{display:none}#saran{width:44px;padding:0;box-shadow:none}}
+@media(max-width:480px){#mix .slots{grid-template-columns:1fr}#mix .slot{height:min(18vh,170px)}h1:has(~#tools:not([hidden])){visibility:hidden}#saran:has(~#tools:not([hidden])){display:none}header{padding-inline:8px}h1:has(~#tools:not([hidden])){width:0;min-width:0;overflow:hidden}#tools{gap:8px}#save,#saveall{padding:0 12px}#compare{min-width:86px;padding:0 8px;gap:8px;font-size:12px;line-height:1.2;white-space:normal}#compare span{width:min-content}#compare:has(~#saveall:not([hidden])){min-width:58px}#compare:has(~#saveall:not([hidden])) svg{display:none}}
+@media(max-height:480px) and (max-width:859px){.pane{min-height:0}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important;scroll-behavior:auto!important}}
+</style>
+</head>
+<body>
+<div id="app">
+  <header>
+    <button class="ico" id="back" aria-label="Kembali ke pilih foto" hidden><svg><use href="#i-back"/></svg></button>
+    <button class="ico" id="mixback" aria-label="Kembali ke halaman awal" hidden><svg><use href="#i-back"/></svg></button>
+    <h1>Rupafoto</h1>
+    <button id="tur" aria-haspopup="dialog"><svg aria-hidden="true"><use href="#i-panduan"/></svg>Panduan</button>
+        <div id="tools" hidden>
+      <button class="ico" id="undo" aria-label="Urungkan"><svg><use href="#i-undo"/></svg></button>
+      <button class="ico" id="redo" aria-label="Ulangi"><svg><use href="#i-redo"/></svg></button>
+      <button id="compare" aria-pressed="false"><svg aria-hidden="true"><use href="#i-compare"/></svg><span>Before After</span></button>
+      <button class="main" id="save">Simpan</button>
+      <button id="saveall" hidden>Semua</button>
+    </div>
+    <button class="main" id="mixsave" hidden>Simpan</button>
+    <span id="ver">v2.11</span>
+  </header>
+
+  <main id="start">
+    <div id="pamer" aria-hidden="true"><img alt=""><div><img alt=""></div><b>Before</b><b>After</b></div>
+    <div id="ajakan">
+      <h2>Pilih foto, edit sesuai mau kamu</h2>
+      <p>Filter dan cahayanya menyesuaikan foto kamu. Bisa banyak foto sekaligus.</p>
+    </div>
+    <label class="go" id="slotpic"><input type="file" id="filepic" accept="image/*,.heic,.heif" multiple><svg><use href="#i-look"/></svg>Pilih foto kamu</label>
+    <button id="resume" hidden>Lanjut edit foto tadi</button>
+    <div class="ways">
+      <div class="way" id="slotref"><label><input type="file" id="fileref" accept="image/*,.heic,.heif"><svg><use href="#i-saturation"/></svg><span class="no"><b>Tiru foto lain</b><small>Opsional</small></span><span class="yes"><b>Meniru foto ini</b></span></label><button class="ico" id="unref" hidden aria-label="Batal meniru foto contoh"><svg><use href="#i-close"/></svg></button></div>
+      <button class="way" id="mixopen"><svg><use href="#i-gunung"/></svg><span><b>Gabung foto</b><small>Dua jadi satu</small></span></button>
+    </div>
+    <div id="savedbox" hidden><span>Contoh yang pernah kamu pakai</span><div id="saved"></div></div>
+    <small>Fotonya diolah di perangkat ini. Tidak ada yang dikirim. Foto contoh: Patrick Bush, CC BY 2.0.</small>
+  </main>
+
+  <main id="mix" hidden>
+    <h2 id="mixjudul">Ganti latar foto kamu</h2>
+    <div class="slots" id="mixpilih">
+      <label class="slot" id="mix-orang" for="file-orang"><svg><use href="#i-orang"/></svg><b>Foto orang</b><span>Yang orangnya kelihatan jelas</span></label>
+      <label class="slot" id="mix-latar" for="file-latar"><svg><use href="#i-gunung"/></svg><b>Latar baru</b><span>Dipasang di belakang orangnya</span></label>
+    </div>
+    <p>Diproses di perangkat ini, fotonya tidak dikirim.</p>
+  </main>
+  <div id="mixstage" class="stage" hidden><canvas id="mixview" class="view" tabindex="0" role="img" aria-label="Hasil gabungan. Ketuk untuk memilih foto, geser untuk memindahkannya"></canvas><canvas id="mixtempel" class="view" tabindex="0" role="img" aria-label="Hasil gabungan. Ketuk untuk memilih foto, geser untuk memindahkannya"></canvas><div id="mixbox" aria-hidden="true"><i></i><i></i><i></i><i></i></div></div>
+  <div id="stage" class="stage" hidden><canvas id="view" class="view" role="img" aria-label="Foto yang sedang diedit"></canvas><canvas id="alas" hidden></canvas><canvas id="asli" class="view" hidden></canvas><div id="tulisan" hidden></div><div id="belah" hidden tabindex="0" role="slider" aria-label="Garis before after" aria-valuemin="0" aria-valuemax="100"><span>Before</span><span>After</span></div><figure id="contoh" hidden><img id="contohimg" alt="Foto contoh"><figcaption>Contoh</figcaption></figure><div id="ring" hidden></div><div id="cropbox" tabindex="0" role="group" aria-label="Bingkai potongan. Panah untuk menggeser, tambah dan kurang untuk mengubah ukurannya" hidden><i data-h="0,-1"></i><i data-h="0,1"></i><i data-h="-1,0"></i><i data-h="1,0"></i><i data-h="-1,-1"></i><i data-h="1,-1"></i><i data-h="-1,1"></i><i data-h="1,1"></i></div><button id="sun" hidden aria-label="Letak matahari, geser untuk memindahkan"></button><div id="topeng" hidden><svg aria-hidden="true"><g><ellipse id="bulat"/><path id="lurus"/></g></svg><button id="tengah" aria-label="Pindahkan mask. Panah untuk menggeser"></button><button id="samping" aria-label="Besar dan putaran mask"></button><button id="bawah" aria-label="Tinggi mask"></button></div><svg id="trace" aria-hidden="true"><polyline/></svg><div id="scan" hidden></div><div id="tekskotak" hidden tabindex="0" role="group" aria-label="Tulisan yang dipilih. Panah menggeser, plus dan minus mengubah besarnya, Delete menghapus"><button id="teksbuang" aria-label="Hapus tulisan"><svg aria-hidden="true"><use href="#i-close"/></svg></button><i id="tekspegang" aria-hidden="true"><svg><use href="#i-tarik"/></svg></i></div></div>
+  <div id="work" role="status" hidden></div>
+  <input type="file" id="file-orang" accept="image/*,.heic,.heif" tabindex="-1" aria-label="Foto orang">
+  <input type="file" id="file-badan" accept="image/*,.heic,.heif" tabindex="-1" aria-label="Isi badan">
+  <input type="file" id="file-latar" accept="image/*,.heic,.heif" tabindex="-1" aria-label="Latar">
+
+  <section id="mixpanel" class="panel" aria-label="Pengaturan gabungan" hidden>
+    <div class="pane">
+      <div id="mixmode" role="group" aria-label="Cara menggabung"><button data-m="tempel">Ganti latar</button><button data-m="dobel">Double exposure</button><button data-m="ai">Dreamscape</button></div>
+      <div id="mixminis"><button class="mini" id="mini-orang"><svg><use href="#i-plus"/></svg><b>Orang</b></button><button class="mini" id="mini-badan"><svg><use href="#i-plus"/></svg><b>Isi badan</b></button><button class="mini" id="mini-latar"><svg><use href="#i-plus"/></svg><b>Latar</b></button></div>
+      <div id="mixchips" class="chips"></div>
+      <div id="mixrows" class="rows"></div>
+      <div id="mixrow"><button id="mixswap">Ganti foto</button><button id="mixreset">Kembalikan</button><button id="mixedit">Edit warnanya</button></div>
+    </div>
+  </section>
+
+  <div id="reel" hidden><div id="strip"></div><button id="all" hidden>Pakai di semua foto</button></div>
+  <div id="tahu" role="status" hidden><p>Tidak mau pakai efek? Bisa dimatikan di sini.</p><button class="ico" id="tahuoke" aria-label="Tutup"><svg aria-hidden="true"><use href="#i-close"/></svg></button></div>
+  <section id="panel" class="panel" aria-label="Pengaturan" hidden>
+    <div id="kepalaalat"><button id="pegang" aria-label="Besarkan atau kecilkan panel"></button><button class="ico" id="batal" aria-label="Batal"><svg><use href="#i-close"/></svg></button><button class="ico" id="dalambalik"><svg><use href="#i-back"/></svg></button><b id="namaalat"></b><button class="ico ulangdalam" id="campurbalik" aria-label="Kembalikan Color mixer" hidden><svg><use href="#i-reset"/></svg></button><button class="ico ulangdalam" id="gradingbalik" aria-label="Kembalikan Color Grading" hidden><svg><use href="#i-reset"/></svg></button><button class="ico" id="oke" aria-label="Pakai"><svg><use href="#i-oke"/></svg></button></div>
+    <div class="pane" id="look" hidden>
+      <div id="sumber" role="group" aria-label="Warnanya dari mana"><button id="dari-filter">Filter</button><button id="dari-contoh">Foto contoh</button><button id="lutopen">LUT</button></div>
+      <div id="jelajah">
+        <div id="carirow">
+          <label id="cari"><svg aria-hidden="true"><use href="#i-cari"/></svg><input type="search" id="q" placeholder="Cari filter" aria-label="Cari filter" autocomplete="off" enterkeyhint="search"></label>
+          <button id="cocok">Cocok</button>
+          <button id="favorit"><svg aria-hidden="true"><use href="#i-bintang"/></svg>Favorit</button>
+        </div>
+        <div id="kinds" role="group" aria-label="Gaya filter"></div>
+      </div>
+      <div id="refrow" hidden>
+        <img id="refimg" alt="Foto contoh" hidden>
+        <div id="tones" aria-hidden="true" hidden></div>
+        <label class="btn" id="refpick"><input type="file" id="fileref2" accept="image/*,.heic,.heif"><svg aria-hidden="true"><use href="#i-tiru"/></svg><span id="reflabel">Pakai foto contoh</span></label>
+        <div id="cara" role="group" aria-label="Seberapa mirip dengan foto contoh" hidden><button id="sesuai">Disesuaikan</button><button id="mirip">Sangat mirip</button></div>
+      </div>
+      <p id="ketemu" role="status"></p>
+      <div id="filters"></div>
+      <div id="ownrow" hidden><p>LUT itu file .cube atau .3dl, bukan foto. Disimpan di aplikasi ini saja, tidak dikirim ke mana-mana.</p><button id="owndrop">Hapus</button></div>
+      <input type="file" id="filelut" accept="application/octet-stream,text/plain,.cube,.3dl" aria-label="Upload LUT" tabindex="-1" multiple>
+      <div id="pakai">
+        <div id="laci" hidden>
+          <div id="efek" role="group" aria-label="Efek"><button id="coloredit">Otomatis</button><button id="coloronly">Tanpa</button><button id="coloreffect" hidden>Contoh</button><button id="efhaze">Haze</button><button id="efblur">Blur</button><button id="efglow">Glow</button><button id="efgerak">Gerak</button></div>
+          <label class="switch" id="skinrow"><span>Jaga warna kulit</span><input type="checkbox" role="switch" id="skin" checked></label>
+        </div>
+        <div id="kepala">
+          <span id="note"></span>
+          <button id="bintang" class="ico" aria-label="Favorit" hidden><svg aria-hidden="true"><use href="#i-bintang"/></svg></button>
+          <button id="ubah" aria-expanded="false" aria-controls="laci">Ubah efek</button>
+        </div>
+        <div class="row" id="strengthrow"><label for="strength">Kekuatan</label><input type="number" inputmode="numeric" class="ketik" id="o-strength" data-r="strength" min="0" max="100" aria-label="Angka Kekuatan"><input type="range" id="strength" min="0" max="100" value="100" style="--zero:1"></div>
+        <p id="copynote"></p>
+      </div>
+    </div>
+    <div class="pane" id="spots" hidden>
+      <div id="spotchips"></div>
+      <div id="jenismask" hidden></div>
+      <div id="spotall">
+        <label class="switch"><span>Edit otomatis tiap objek</span><input type="checkbox" role="switch" id="spotauto"></label>
+        <p id="spotnote"></p>
+        <button id="spotretry" hidden>Coba lagi</button>
+      </div>
+      <div id="spotone" hidden>
+        <div id="spotkepala"><label class="switch"><span id="spotname"></span><input type="checkbox" role="switch" id="spoton"></label><button id="spotreset" hidden></button></div>
+        <div id="masknya" hidden>
+          <div id="rentang" class="pilah" role="group" aria-label="Terang yang dipilih"></div>
+          <div id="kenarow"><div id="kena" class="pilah" role="group" aria-label="Mask cuma kena ke bagian mana"><span>Intersect</span></div><button id="balikmask" aria-pressed="false">Invert</button></div>
+        </div>
+        <div id="dials"></div>
+        <div id="brush"><button id="brushmagic">Magic</button><button id="brushadd">Kuas</button><button id="brushcut">Penghapus</button><button id="brushdone" hidden>Selesai</button></div>
+        <div id="magic" hidden><span id="magicnote"></span><button id="spotflip">Invert</button></div>
+        <div id="brushsize" hidden><label for="size">Ukuran</label><input type="range" id="size" min="0" max="100" value="45" style="--zero:0"></div>
+      </div>
+    </div>
+    <div class="pane" id="adjust" hidden>
+      <div id="groups" role="group" aria-label="Kelompok pengaturan"></div>
+      <div id="chips" class="chips"></div>
+      <div id="rows" class="rows"></div>
+      <div class="row" id="kurvarow" data-k="kurva">
+        <div id="jenis" role="group" aria-label="Jenis kurva"></div>
+        <div id="bidang" tabindex="0" role="application" aria-label="Kurva. Enter pindah titik, panah menggeser, Delete menghapus"><svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><path id="sebaran"/><path class="kotak" d="M25 0V100M50 0V100M75 0V100M0 25H100M0 50H100M0 75H100M0 100L100 0"/><path id="bantu"/><path id="semula"/><path id="garis"/></svg><span id="naik"></span><span id="turun"></span><div id="titik"></div></div>
+        <div id="kurvakaki"><output id="angka"></output><button id="hapustitik">Hapus titik</button></div>
+        <div id="bentuk" role="group" aria-label="Bentuk siap pakai"></div>
+      </div>
+      <div class="row" id="lembutrow" data-k="lembut"><label for="lembut">Feather</label><input type="number" class="ketik" id="o-lembut" data-r="lembut" min="0" max="100" inputmode="numeric" aria-label="Angka Feather"><input type="range" id="lembut" min="0" max="100" style="--zero:0"></div>
+      <div class="row" id="campurrow" data-k="campur">
+        <div id="warna8" role="group" aria-label="Warna yang diatur"></div>
+        <div id="campurkepala"><b id="namawarna"></b></div>
+        <label for="r-rona">Hue</label><input type="range" id="r-rona" min="-100" max="100"><input type="number" class="ketik" id="o-rona" data-r="r-rona" min="-100" max="100" aria-label="Angka Hue">
+        <label for="r-pekat">Saturasi</label><input type="range" id="r-pekat" min="-100" max="100"><input type="number" class="ketik" id="o-pekat" data-r="r-pekat" min="-100" max="100" aria-label="Angka Saturasi">
+        <label for="r-cerah">Luminance</label><input type="range" id="r-cerah" min="-100" max="100"><input type="number" class="ketik" id="o-cerah" data-r="r-cerah" min="-100" max="100" aria-label="Angka Luminance">
+      </div>
+      <div class="row" id="gradingrow" data-k="grading"><div id="grading">
+        <div id="zona" role="group" aria-label="Bagian yang diwarnai"></div>
+        <div id="roda" aria-hidden="true"><i></i><i></i><i></i></div>
+        <div id="gradingangka">
+          <label for="o-hue">Hue</label><input type="number" class="ketik" id="o-hue" data-r="r-hue" min="0" max="360" inputmode="numeric"><input type="range" id="r-hue" min="0" max="360" hidden>
+          <label for="o-sat">Saturasi</label><input type="number" class="ketik" id="o-sat" data-r="r-sat" min="0" max="100" inputmode="numeric"><input type="range" id="r-sat" min="0" max="100" hidden>
+          <label for="r-lum">Luminance</label><input type="number" class="ketik" id="o-lum" data-r="r-lum" min="-100" max="100" aria-label="Angka Luminance"><input type="range" id="r-lum" min="-100" max="100">
+        </div>
+      </div></div>
+      <div class="row" id="pipetrow" data-k="pipet"><button id="pipet" aria-pressed="false"><svg aria-hidden="true"><use href="#i-pipet"/></svg>Pipet warna putih</button></div>
+    </div>
+    <div class="pane" id="crop" hidden>
+      <div id="ratios" role="group" aria-label="Rasio potongan"></div>
+      <div id="croprow"><p id="cropnote" role="status"></p><button id="zoom" hidden><svg aria-hidden="true"><use href="#i-zoom"/></svg>Zoom tajam</button><p id="zoomnote">Potongan ini jadi foto baru yang lebih besar dan tajam. Foto aslinya tetap ada.</p></div>
+    </div>
+    <div class="pane" id="latar" hidden>
+      <label class="switch"><span>Hilangkan latarnya<small id="latarnote" role="status">Subjeknya dipilih otomatis</small></span><input type="checkbox" role="switch" id="kupas" aria-describedby="latarnote"></label>
+      <div id="latarisi" hidden>
+        <b id="latarbaru">Latar baru</b>
+        <div id="latarwarna" role="group" aria-labelledby="latarbaru"><button data-w="bening"><i></i>Transparan</button><button data-w="putih"><i></i>Putih</button><button data-w="hitam"><i></i>Hitam</button></div>
+        <b id="latarbetul">Betulkan pilihan</b><button id="latarulang" hidden>Ulangi otomatis</button>
+        <div id="latarpilih" role="group" aria-labelledby="latarbetul"><button data-w="2"><svg aria-hidden="true"><use href="#i-auto"/></svg>Smart select</button><button data-w="1"><svg aria-hidden="true"><use href="#i-kuas"/></svg>Kuas</button><button data-w="-1"><svg aria-hidden="true"><use href="#i-hapus"/></svg>Penghapus</button><button id="latarbalik" aria-pressed="false"><svg aria-hidden="true"><use href="#i-balik"/></svg>Balik</button></div>
+      </div>
+    </div>
+    <div class="pane" id="pose" hidden></div>
+    <div class="pane" id="teks" hidden>
+      <div id="teksatas"><textarea id="teksisi" rows="1" maxlength="300" placeholder="Tulis di sini" aria-label="Isi tulisan"></textarea><button id="teksbaru" aria-label="Tambah tulisan lain" title="Tambah tulisan lain"><svg aria-hidden="true"><use href="#i-plus"/></svg></button></div>
+      <div id="hurufnya" role="group" aria-label="Jenis huruf"></div>
+      <div id="teksgaya">
+        <div id="teksbentuk" role="group" aria-label="Gaya huruf"><button id="tekstebal" aria-label="Tebal"><b>B</b></button><button id="teksmiring" aria-label="Miring"><i>I</i></button><button id="teksgaris" aria-label="Garis bawah"><u>U</u></button></div>
+        <label class="btn lain" id="warnalain"><i></i>Warna lain<input type="color" id="warnasendiri" aria-label="Pilih warna lain"></label><button id="tekspipet" aria-pressed="false"><svg aria-hidden="true"><use href="#i-pipet"/></svg>Dari foto</button>
+        <div id="tekswarna" class="palet" role="group" aria-label="Warna tulisan"></div>
+      </div>
+      <div class="row" id="teksbesar"><label for="r-teks">Ukuran</label><input type="range" id="r-teks" min="1" max="100" style="--zero:0"><input type="number" class="ketik" inputmode="numeric" id="o-teks" data-r="r-teks" min="1" max="100" aria-label="Angka Ukuran"></div>
+    </div>
+    <div class="pane" id="mine" hidden>
+      <label class="switch" id="kartuefek"><span>Efek otomatis<small>Filter kadang ditambah efek tipis</small></span><input type="checkbox" role="switch" id="efekauto" checked></label>
+      <label class="switch"><span>Ikuti selera saya</span><input type="checkbox" role="switch" id="taste" checked></label>
+      <p id="tastenote"></p>
+      <div id="tasterow"><button id="good"><svg><use href="#i-good"/></svg>Pas</button><button id="nope"><svg><use href="#i-nope"/></svg>Kurang pas</button><button id="forget" hidden>Lupakan</button></div>
+    </div>
+    <div class="pane" id="pintar" hidden></div>
+    <div id="tabs" role="tablist">
+      <button role="tab" id="tab-pintar" aria-controls="pintar" aria-selected="false"><svg aria-hidden="true"><use href="#i-pintar"/></svg>RupaMind</button>
+      <button role="tab" id="tab-look" aria-controls="look" aria-selected="false"><svg aria-hidden="true"><use href="#i-saturation"/></svg>Filter</button>
+      <button role="tab" id="tab-adjust" aria-controls="adjust" aria-selected="false"><svg aria-hidden="true"><use href="#i-atur"/></svg>Atur</button>
+      <button id="alat-efek" aria-pressed="false"><svg aria-hidden="true"><use href="#i-auto"/></svg>Efek</button>
+      <button role="tab" id="tab-spots" aria-controls="spots" aria-selected="false"><svg aria-hidden="true"><use href="#i-kuas"/></svg>Select object</button>
+      <button id="alat-mask" aria-pressed="false"><svg aria-hidden="true"><use href="#i-mask"/></svg>Masking</button>
+      <button role="tab" id="tab-teks" aria-controls="teks" aria-selected="false"><svg aria-hidden="true"><use href="#i-teks"/></svg>Text</button>
+      <button role="tab" id="tab-crop" aria-controls="crop" aria-selected="false"><svg aria-hidden="true"><use href="#i-crop"/></svg>Potong</button>
+      <button role="tab" id="tab-pose" aria-controls="pose" aria-selected="false"><svg aria-hidden="true"><use href="#i-pose"/></svg>Ubah Pose</button>
+      <button role="tab" id="tab-latar" aria-controls="latar" aria-selected="false"><svg aria-hidden="true"><use href="#i-latar"/></svg>Hapus latar</button>
+      <button id="alat-tiru" aria-pressed="false"><svg aria-hidden="true"><use href="#i-tiru"/></svg>Tiru foto</button>
+      <button role="tab" id="tab-mine" aria-controls="mine" aria-selected="false"><svg aria-hidden="true"><use href="#i-good"/></svg>Selera</button>
+    </div>
+  </section>
+</div>
+<div id="tip" role="status"><p><b>Tips:</b> <span id="tipteks"></span></p><button id="tipon">Nyalakan</button><button class="ico" id="tipclose" aria-label="Tutup tips"><svg><use href="#i-close"/></svg></button></div>
+<div id="toast" role="status" hidden></div>
+<dialog id="format" aria-labelledby="judulformat">
+  <h2 id="judulformat"></h2>
+  <button id="jpg" aria-describedby="ketjpg"><b>JPG</b><small id="ketjpg"></small></button>
+  <button id="png" aria-describedby="ketpng"><b>PNG</b><small id="ketpng"></small></button>
+</dialog>
+
+<svg hidden aria-hidden="true"><defs id="icons">
+  <symbol id="i-cari" viewBox="0 0 24 24"><circle cx="11" cy="11" r="6"/><path d="m16 16 4 4"/></symbol>
+  <symbol id="i-bintang" viewBox="0 0 24 24"><path d="m12 4 2.5 5.1 5.6.8-4 4 .9 5.6-5-2.7-5 2.7.9-5.6-4-4 5.6-.8z"/></symbol>
+  <symbol id="i-oke" viewBox="0 0 24 24"><path d="m5 12.5 4.5 4.5L19 7.5"/></symbol>
+  <symbol id="i-back" viewBox="0 0 24 24"><path d="m15 5-7 7 7 7"/></symbol>
+  <symbol id="i-undo" viewBox="0 0 24 24"><path d="M8 5 4 9l4 4M4 9h10a5.5 5.5 0 0 1 0 11h-4"/></symbol>
+  <symbol id="i-redo" viewBox="0 0 24 24"><path d="m16 5 4 4-4 4M20 9H10a5.5 5.5 0 0 0 0 11h4"/></symbol>
+  <symbol id="i-compare" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M12 3v18"/><path d="M12 5h7a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2h-7z" fill="currentColor" stroke="none"/></symbol>
+  <symbol id="i-teks" viewBox="0 0 24 24"><path d="M5 7.5V5h14v2.5M12 5v14M9 19h6"/></symbol>
+  <symbol id="i-tarik" viewBox="0 0 24 24"><path d="M10 5H5v5M14 19h5v-5M5 5l14 14"/></symbol>
+  <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+  <symbol id="i-close" viewBox="0 0 24 24"><path d="m6 6 12 12M18 6 6 18"/></symbol>
+  <symbol id="i-look" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="9" cy="10" r="2"/><path d="m4 18 5-4 3 2 4-5 5 5"/></symbol>
+  <symbol id="i-reset" viewBox="0 0 24 24"><path d="M4 5v5h5M4.6 14.5A8 8 0 1 0 6 7.2L4 10"/></symbol>
+  <symbol id="i-auto" viewBox="0 0 24 24"><path d="m4 20 11-11M17.5 3v4M15.5 5h4M8 4v3M6.5 5.5h3M19 13v3M17.5 14.5h3"/></symbol>
+  <symbol id="i-exposure" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M9 9.5h6M12 6.5v6M9 16h6"/></symbol>
+  <symbol id="i-brilliance" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 3a4.5 4.5 0 0 1 0 9 4.5 4.5 0 0 0 0 9 9 9 0 0 0 0-18z" fill="currentColor"/></symbol>
+  <symbol id="i-highlights" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 3v18M12 7h7.5M12 12h9M12 17h7.5"/></symbol>
+  <symbol id="i-shadows" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 3v18M12 7H4.5M12 12H3M12 17H4.5"/></symbol>
+  <symbol id="i-contrast" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 3a9 9 0 0 1 0 18z" fill="currentColor"/></symbol>
+  <symbol id="i-brightness" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 3v2M12 19v2M3 12h2M19 12h2M5.6 5.6 7 7M17 17l1.4 1.4M5.6 18.4 7 17M17 7l1.4-1.4"/></symbol>
+  <symbol id="i-black" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="3.500" fill="currentColor"/></symbol>
+  <symbol id="i-saturation" viewBox="0 0 24 24"><circle cx="12" cy="8.500" r="5"/><circle cx="8.500" cy="14.500" r="5"/><circle cx="15.500" cy="14.500" r="5"/></symbol>
+  <symbol id="i-vibrance" viewBox="0 0 24 24"><path d="M12 3 3 8l9 5 9-5zM3 12.5l9 5 9-5M3 17l9 5 9-5"/></symbol>
+  <symbol id="i-warmth" viewBox="0 0 24 24"><path d="M14 14.5V5a2 2 0 0 0-4 0v9.5a4 4 0 1 0 4 0zM12 9v8"/></symbol>
+  <symbol id="i-tint" viewBox="0 0 24 24"><path d="M12 3s6.5 7 6.5 11.5a6.5 6.5 0 0 1-13 0C5.5 10 12 3 12 3zM6 14.5h12"/></symbol>
+  <symbol id="i-white" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9" fill="currentColor"/><circle cx="12" cy="12" r="3.500" fill="var(--bg,#111)" stroke="none"/></symbol>
+  <symbol id="i-texture" viewBox="0 0 24 24"><path d="M4 8 8 4M4 14 14 4M4 20 20 4M10 20 20 10M16 20l4-4"/></symbol>
+  <symbol id="i-dehaze" viewBox="0 0 24 24"><path d="M3 9h11a3 3 0 1 0-3-3M3 14h15a3 3 0 1 1-3 3M3 19h7"/></symbol>
+  <symbol id="i-pintar" viewBox="0 0 24 24"><path fill="currentColor" d="M10 3.500l2 5.500 5.500 2-5.500 2-2 5.500-2-5.500L2.500 11 8 9zM18.500 15l.900 2.600 2.600.900-2.600.900-.900 2.600-.900-2.600-2.600-.900 2.600-.900z"/></symbol>
+  <symbol id="i-mask" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M12 3.5v17M8 5.5v13M5 8v8"/></symbol>
+  <symbol id="i-lembut" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><circle cx="12" cy="12" r="8.5" stroke-dasharray="1.5 3"/></symbol>
+  <symbol id="i-campur" viewBox="0 0 24 24"><circle cx="9" cy="9" r="5"/><circle cx="15" cy="9" r="5"/><circle cx="12" cy="15" r="5"/></symbol>
+  <symbol id="i-m-lingkaran" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="3" stroke-dasharray="2 2"/></symbol>
+  <symbol id="i-m-garis" viewBox="0 0 24 24"><path d="M3 6h18M3 12h18M3 18h18" /><path d="M12 9v6"/></symbol>
+  <symbol id="i-m-terang" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M12 3.5v17M12 8h7.5M12 12h8.5M12 16h7.5"/></symbol>
+  <symbol id="i-kurva" viewBox="0 0 24 24"><path d="M4 4v16h16M4 20c9 0 7-13 16-14"/></symbol>
+  <symbol id="i-pipet" viewBox="0 0 24 24"><path d="m13 7 4 4M4 20l1-4 8-8 3 3-8 8zM14 6l2-2a2 2 0 0 1 3 0l1 1a2 2 0 0 1 0 3l-2 2z"/></symbol>
+  <symbol id="i-definition" viewBox="0 0 24 24"><path d="M12 4 21 20H3zM12 11l5 9H7z"/></symbol>
+  <symbol id="i-sinar" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4" fill="currentColor"/><path d="M12 2.5v2.5M12 19v2.5M2.5 12H5M19 12h2.5M5.3 5.3l1.8 1.8M16.9 16.9l1.8 1.8M5.3 18.7l1.8-1.8M16.9 7.1l1.8-1.8"/></symbol>
+  <symbol id="i-kabut" viewBox="0 0 24 24"><path d="M4 7h11M18 7h2M4 12h3M10 12h10M4 17h9M16 17h4"/></symbol>
+  <symbol id="i-water" viewBox="0 0 24 24"><path d="M3 8c3 0 3 2 6 2s3-2 6-2 3 2 6 2M3 14c3 0 3 2 6 2s3-2 6-2 3 2 6 2"/></symbol>
+  <symbol id="i-noda" viewBox="0 0 24 24"><path d="M12 3a7.5 7.5 0 0 0-7.5 7.5v2a7.5 8.5 0 0 0 15 0v-2A7.5 7.5 0 0 0 12 3z"/><path d="M9 10h.01M15 10h.01M10 16.5h4M16 14h.01"/></symbol>
+  <symbol id="i-grading" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 12l4-4"/><circle cx="16" cy="8" r="2" fill="currentColor"/></symbol>
+  <symbol id="i-butiran" viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="2"/><path d="M8 8h.01M13 9h.01M16 7.500h.01M9 12.500h.01M15 13h.01M12 16h.01M7.500 16.500h.01M16.500 16.500h.01"/></symbol>
+  <symbol id="i-noise" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M8 9h.01M12 8h.01M16 9h.01M9 13h.01M13 12h.01M16 14h.01M12 16h.01"/></symbol>
+  <symbol id="i-jelas" viewBox="0 0 24 24"><path d="M4 9V4h5M20 15v5h-5M4 4l6 6M20 20l-6-6M15 4h5v5M9 20H4v-5"/></symbol>
+  <symbol id="i-atur" viewBox="0 0 24 24"><path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/></symbol>
+  <symbol id="i-panduan" viewBox="0 0 24 24"><path d="M12 7v13.5M3.5 17.5v-13H8a4 4 0 0 1 4 4 4 4 0 0 1 4-4h4.5v13H15a3 3 0 0 0-3 3 3 3 0 0 0-3-3z"/></symbol>
+  <symbol id="i-saran" viewBox="0 0 24 24"><path d="M6 4.5h12A2.5 2.5 0 0 1 20.5 7v7.5A2.5 2.5 0 0 1 18 17h-6l-4.5 3.5V17H6a2.5 2.5 0 0 1-2.5-2.5V7A2.5 2.5 0 0 1 6 4.5zM8 9.2h8M8 12.5h5"/></symbol>
+  <symbol id="i-tiru" viewBox="0 0 24 24"><path d="M20.5 11V6A2.5 2.5 0 0 0 18 3.5H6A2.5 2.5 0 0 0 3.5 6v12A2.5 2.5 0 0 0 6 20.5h5.5M3.5 16 8 11.5l4.5 4.5M18 14.5v7M14.5 18h7"/><circle cx="15" cy="8.500" r="1.200"/></symbol>
+  <symbol id="i-lut" viewBox="0 0 24 24"><path d="M12 2.5 20.5 7.25v9.5L12 21.5 3.5 16.75v-9.5zM3.5 7.25 12 12l8.5-4.75M12 12v9.5"/></symbol>
+  <symbol id="i-zoom" viewBox="0 0 24 24"><circle cx="10.500" cy="10.500" r="7"/><path d="m16 16 5 5M10.5 7.5v6M7.5 10.5h6"/></symbol>
+  <symbol id="i-crop" viewBox="0 0 24 24"><path d="M7 2.5V17h14.5M2.5 7H17v14.5"/></symbol>
+  <symbol id="i-kuas" viewBox="0 0 24 24"><path d="M20 4 10.5 13.5M8.5 13a3.5 3.5 0 0 1 2.5 6c-1.8 1.7-5 1.5-7 .5 1.5-1 1-2.5 1.2-4A3.3 3.3 0 0 1 8.5 13z"/></symbol>
+  <symbol id="i-gunung" viewBox="0 0 24 24"><path d="m2.5 19 6.5-11 4 6.5 2.5-3.5 6 8zM7 11.5l2 1.5 2-1.5"/><circle cx="17.500" cy="6" r="2"/></symbol>
+  <symbol id="i-orang" viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4.5 20.5c.5-4.5 3.5-6.5 7.5-6.5s7 2 7.5 6.5"/></symbol>
+  <symbol id="i-good" viewBox="0 0 24 24"><path d="M7 11v9H4v-9zM7 11l4-8a2.5 2.5 0 0 1 2.5 2.5V9H18a2 2 0 0 1 2 2.3l-1.2 7A2 2 0 0 1 16.8 20H7"/></symbol>
+  <symbol id="i-nope" viewBox="0 0 24 24"><path d="M7 13V4H4v9zM7 13l4 8a2.5 2.5 0 0 0 2.5-2.5V15H18a2 2 0 0 0 2-2.3l-1.2-7A2 2 0 0 0 16.8 4H7"/></symbol>
+  <symbol id="i-glow" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3.500" fill="currentColor"/><path d="M12 5.5a6.5 6.5 0 0 1 6.5 6.5M12 18.5A6.5 6.5 0 0 1 5.5 12M12 2a10 10 0 0 0-10 10M12 22a10 10 0 0 0 10-10"/></symbol>
+  <symbol id="i-vignette" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><ellipse cx="12" cy="12" rx="6" ry="5"/></symbol>
+  <symbol id="i-aura" viewBox="0 0 24 24"><circle cx="12" cy="10" r="3"/><path d="M6.5 21c.4-3.6 2.7-5.5 5.500-5.500s5.1 1.9 5.500 5.500M3.500 15.500a9.500 9.500 0 1 1 17 0"/></symbol><symbol id="i-buram" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M16.2 12L11.03 20.95M14.1 15.64L3.768 15.64M9.9 15.64L4.734 6.689M7.8 12L12.97 3.052M9.9 8.363L20.23 8.363M14.1 8.363L19.27 17.31"/></symbol>
+  <symbol id="i-pose" viewBox="0 0 24 24"><circle cx="11" cy="4.5" r="2.2"/><path d="M11 8.5v6l-3.5 6M11 14.5l3.8 2.5.7 3.5M11 10l-5 2.5M11 10l4 1.5 4-3.5"/><circle cx="19" cy="8" r="1.6" fill="currentColor"/></symbol>
+  <symbol id="i-latar" viewBox="0 0 24 24"><path d="M4 8V6a2 2 0 0 1 2-2h2M16 4h2a2 2 0 0 1 2 2v2M20 16v2a2 2 0 0 1-2 2M4 16v2a2 2 0 0 0 2 2"/><circle cx="12" cy="10" r="2.8"/><path d="M7 19.5c.4-3 2.3-4.5 5-4.5s4.6 1.5 5 4.5"/></symbol>
+  <symbol id="i-hapus" viewBox="0 0 24 24"><path d="M9 19 4.6 14.6a1.6 1.6 0 0 1 0-2.3L12.3 4.6a1.6 1.6 0 0 1 2.3 0l4.8 4.8a1.6 1.6 0 0 1 0 2.3L12 19zM8.5 8.5l7 7M9 19h11"/></symbol>
+  <symbol id="i-balik" viewBox="0 0 24 24"><path d="M4 9h13l-3.5-3.5M20 15H7l3.5 3.5"/></symbol>
+  <symbol id="i-gerak" viewBox="0 0 24 24"><circle cx="16" cy="12" r="5"/><path d="M3 7h7M2 12h6M3 17h7"/></symbol>
+  <symbol id="i-gradasi" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 9h18M3 13h18M3 16h18M3 18h18"/></symbol>
+</defs></svg>
+<script src="gudang.js"></script>
+<script src="mesin.js"></script>
+<script src="saraf.js"></script>
+<script src="engine.js"></script>
+<script src="gpu.js"></script>
+<script src="denoise.js"></script>
+<script src="pulih.js"></script>
+<script src="berat.js"></script>
+<script src="jelas.js"></script>
+<script src="wajah.js"></script>
+<script src="spots.js"></script>
+<script src="dalam.js"></script>
+<script src="orang.js"></script>
+<script src="gerak.js"></script>
+<script src="gabung.js"></script>
+<script src="tempel.js"></script>
+<script src="dobel.js"></script>
+<script src="latar.js"></script>
+<script src="sinar.js"></script>
+<script src="pilih.js"></script>
+<script src="water.js"></script>
+<script src="silau.js"></script>
+<script src="scan.js"></script>
+<script src="noda.js"></script>
+<script src="cek.js"></script>
+<script src="suasana.js"></script>
+<script src="simpan.js"></script>
+<script src="lut.js"></script>
+<script src="kurva.js"></script>
+<script src="mirip.js"></script>
+<script src="latihan.js"></script>
+<script src="otak.js"></script>
+<script src="juri.js"></script>
+<script src="selera.js"></script>
+<script src="filter.js"></script>
+<script src="rupamind.js"></script>
+<script src="gabung.ui.js"></script>
+<script src="teks.js"></script>
+<script src="potong.js"></script>
+<script src="app.js"></script>
+<script src="baru.js"></script>
+</body>
+</html>

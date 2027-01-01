@@ -1,0 +1,9 @@
+noda.bin dan noda.json: jaringan kecil yang menandai jerawat, tahi lalat, dan yang bukan kulit, dilatih sendiri untuk Rupafoto (uji/percantik).
+noda.wasm: ditulis sendiri untuk Rupafoto (rust/noda).
+
+Foto latihannya tidak ikut di sini. Asalnya:
+
+1. Open Images V7, https://storage.googleapis.com/openimages/web/index.html. Fotonya berlisensi CC BY 2.0 (https://creativecommons.org/licenses/by/2.0/), anotasinya CC BY 4.0. Nomor foto yang diberi label sendiri ada di uji/percantik/label.json.
+2. SCIN (Skin Condition Image Network), Google LLC, https://github.com/google-research-datasets/scin. Berlisensi SCIN Data Use License (https://github.com/google-research-datasets/scin/blob/main/LICENSE). Diubah: dikecilkan, diberi label per titik, dan potongan jerawatnya ditempel ke foto lain waktu melatih. Dilarang mencoba mengenali orang di foto-foto itu.
+
+Rupafoto tidak berhubungan dengan, dan tidak didukung oleh, pembuat kedua kumpulan foto itu.
