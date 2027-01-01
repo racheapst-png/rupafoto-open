@@ -2,7 +2,7 @@
 
 <h1><picture><source media="(prefers-color-scheme: dark)" srcset="aplikasi/tombol/nama-gelap.png"><img src="aplikasi/tombol/nama-terang.png" width="360" alt="Rupafoto"></picture></h1>
 
-**Aplikasi editor foto gratis.** Tanpa internet, tanpa daftar, tanpa tanda air.<br>Fotonya diolah di perangkatmu sendiri.
+**Aplikasi editor foto gratis.** Tanpa internet, tanpa daftar, tanpa watermark.<br>Fotonya diolah di perangkatmu sendiri.
 
 <a href="https://github.com/racheapst-png/rupafoto-open/releases/latest/download/Rupafoto-Windows.exe"><img src="aplikasi/tombol/windows.svg" width="260" alt="Unduh untuk Windows"></a>
 <a href="https://github.com/racheapst-png/rupafoto-open/releases/latest/download/Rupafoto-Mac.dmg"><img src="aplikasi/tombol/mac.svg" width="260" alt="Unduh untuk Mac"></a>
