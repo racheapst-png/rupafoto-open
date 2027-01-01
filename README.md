@@ -10,6 +10,14 @@
 
 Pakai HP? Langsung buka **[rupafoto.web.id](https://rupafoto.web.id)**, tidak perlu pasang apa-apa.
 
+### Muncul layar biru di Windows?
+
+Wajar, karena aplikasinya belum didaftarkan ke Microsoft. Cukup dua klik, dan cuma sekali:<br>
+**More info**, lalu **Run anyway**.
+
+<img src="aplikasi/tombol/layar-biru-1.png" width="360" alt="Langkah 1: klik More info"> <img src="aplikasi/tombol/layar-biru-2.png" width="360" alt="Langkah 2: klik Run anyway"><br>
+<sub>Lanjutkan cuma kalau berkasnya kamu unduh dari halaman ini. Antivirus tidak perlu dimatikan. Gambar kedua ilustrasi.</sub>
+
 <img src="aplikasi/tombol/tampilan.webp" alt="Tampilan Rupafoto: foto pendaki diedit lewat RupaMind"><br>
 <sub>Ketik maunya, RupaMind yang mengerjakan. Foto: Patrick Bush, CC BY 2.0</sub>
 
